@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marvel Champions · Panel del evento</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css"></head>
+<body><main class="panel" id="app"></main>
+<script type="module">
+import {db,ref,onValue,aplicarTema,esc,vida} from './firebase.js';
+let cfg=null,dn={};const app=document.getElementById('app');
+const tt=()=>{const d=(cfg?.duracion||135)*60,s=cfg?.endsAt?Math.max(0,Math.round((cfg.endsAt-Date.now())/1000)):d;return[s/3600|0,s%3600/60|0,s%60].map(n=>String(n).padStart(2,'0')).join(':')};
+function draw(){const V=cfg?.villanos||[];
+ app.innerHTML=`<header class="cab"><div class="ab">${esc(cfg?.titulo||'Marvel Champions')}</div><h1>Panel del evento</h1></header>
+ <div class="ctl"><div class="ab">Tiempo restante</div><div class="tm num" id="tm">${tt()}</div></div>
+ ${V.length?`<div class="vg">${V.map(v=>{const h=vida(cfg,dn,v),p=Math.round(h*100/v.max);return`<div class="v on">${v.img?`<img src="${v.img}" alt="">`:`<div class="ph">${esc((v.nombre||'?')[0])}</div>`}<b>${esc(v.nombre)}</b><span class="num">${h} / ${v.max} PV · ${p}%</span><div class="bar"><i style="width:${p}%"></i></div></div>`}).join('')}</div>`:'<div class="ctl">El evento aún no está configurado</div>'}
+ <div class="est"><a href="admin.html">Administración</a></div>`}
+onValue(ref(db,'config'),s=>{cfg=s.val();if(cfg?.tema)aplicarTema(cfg.tema);draw()});
+onValue(ref(db,'danio'),s=>{dn=s.val()||{};draw()});
+setInterval(()=>{const t=document.getElementById('tm');if(t)t.textContent=tt()},1000);draw();
+</script></body></html>

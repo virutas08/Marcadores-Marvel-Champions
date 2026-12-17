@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marvel Champions · Administración</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head>
+<body><main class="panel" style="max-width:640px"><header class="cab np"><div class="ab">Marvel Champions</div><h1>Administración</h1></header><div id="c"></div></main>
+<script type="module">
+import {auth,db,ref,onValue,set,get,update,remove,signInWithEmailAndPassword,onAuthStateChanged,signOut,aplicarTema,PRESETS,DEF_TEMA,esc} from './firebase.js';
+const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
+let cfg={},vs=[],tema={},built=false,tmr;
+function login(m=''){built=false;$('#c').innerHTML=`<div class="ctl"><label>Correo<input id="em" type="email" autocomplete="username"></label><label style="margin-top:8px">Contraseña<input id="pw" type="password" autocomplete="current-password"></label><p class="neg">${m}</p><button class="btn p" id="go">Entrar</button></div>`;
+ $('#go').onclick=()=>signInWithEmailAndPassword(auth,$('#em').value,$('#pw').value).catch(()=>login('Correo o contraseña incorrectos'))}
+onAuthStateChanged(auth,u=>u&&!u.isAnonymous?start():login());
+function start(){onValue(ref(db,'config'),s=>{cfg=s.val()||{};if(cfg.tema)aplicarTema(cfg.tema);if(!built){built=true;tema={...DEF_TEMA,...cfg.tema};vs=(cfg.villanos||[]).map(v=>({...v}));build()}})}
+const NOM={fondo:'Fondo',panel:'Panel',panel2:'Panel oscuro',acento:'Color principal',texto:'Texto',rojo:'Botón −',tinta:'Bordes'};
+function build(){$('#c').innerHTML=`
+<section class="card"><h2 class="t">Evento</h2>
+ <label>Título<input id="ti" value="${esc(cfg.titulo||'Marvel Champions')}"></label>
+ <div class="row" style="margin-top:8px"><label>Mesas<input id="me" type="number" min="1" value="${cfg.mesas||8}"></label><label>Duración (min)<input id="du" type="number" min="1" value="${cfg.duracion||135}"></label></div>
+ <div class="row" style="margin-top:8px"><button class="btn p" id="gev">Guardar evento</button><button class="btn" id="ini">Iniciar / reiniciar temporizador</button><button class="btn" id="res">Poner vida al 100%</button></div><p id="m1"></p></section>
+<section class="card"><h2 class="t">Villanos</h2><div id="vr"></div><div class="row"><button class="btn" id="av">+ Añadir villano</button><button class="btn p" id="gv">Guardar villanos</button></div><p id="m2"></p></section>
+<section class="card"><h2 class="t">Apariencia</h2><div class="row" id="pr"></div><div class="row" id="co" style="margin-top:10px"></div><p class="est">Los cambios se aplican en directo en todos los móviles.</p></section>
+<section class="card"><h2 class="t">Códigos QR de las mesas</h2><div class="row np"><button class="btn p" id="qv">Ver / generar QR</button><button class="btn" id="qn">Regenerar todos</button><button class="btn" onclick="print()">Imprimir</button></div><div class="qg" id="qg" style="margin-top:10px"></div></section>
+<button class="btn np" id="so">Cerrar sesión</button>`;
+ filas();
+ $('#gev').onclick=()=>upd({titulo:$('#ti').value,mesas:+$('#me').value||8,duracion:+$('#du').value||135},'#m1');
+ $('#ini').onclick=()=>upd({endsAt:Date.now()+(+$('#du').value||135)*60000},'#m1','Temporizador iniciado');
+ $('#res').onclick=async()=>{if(confirm('¿Poner la vida de todos los villanos al 100%?')){await remove(ref(db,'danio'));$('#m1').textContent='Vida restablecida'}};
+ $('#av').onclick=()=>{vs.push({id:'v'+Date.now().toString(36),nombre:'Nuevo villano',max:100,img:''});filas()};
+ $('#gv').onclick=()=>upd({villanos:vs.filter(v=>v.nombre.trim())},'#m2');
+ $('#pr').innerHTML=Object.keys(PRESETS).map(n=>`<button class="btn" data-p="${n}">${n}</button>`).join('');
+ $('#co').innerHTML=Object.keys(NOM).map(k=>`<label>${NOM[k]}<input type="color" data-k="${k}" value="${tema[k]}"></label>`).join('');
+ $('#pr').onclick=e=>{const n=e.target.dataset.p;if(!n)return;tema={...PRESETS[n]};$('#co').querySelectorAll('input').forEach(i=>i.value=tema[i.dataset.k]);aplicarTema(tema);gtema()};
+ $('#co').oninput=e=>{tema[e.target.dataset.k]=e.target.value;aplicarTema(tema);gtema()};
+ $('#qv').onclick=()=>qrs(false);$('#qn').onclick=()=>confirm('Los QR antiguos dejarán de servir para nuevas conexiones. ¿Continuar?')&&qrs(true);
+ $('#so').onclick=()=>signOut(auth)}
+const gtema=()=>{clearTimeout(tmr);tmr=setTimeout(()=>set(ref(db,'config/tema'),tema),300)};
+async function upd(o,m,t='Guardado ✔'){try{await update(ref(db,'config'),o);$(m).textContent=t}catch(e){$(m).textContent='No se pudo guardar (¿reglas o sesión?)'}}
+function filas(){const r=$('#vr');r.innerHTML='';vs.forEach((v,i)=>{const d=document.createElement('div');d.className='card';
+ d.innerHTML=`<div class="row"><input value="${esc(v.nombre)}" style="flex:1" placeholder="Nombre"><input type="number" min="1" value="${v.max}" style="width:90px"><button class="btn">✕</button></div><div class="row" style="margin-top:6px">${v.img?`<img class="th" src="${v.img}">`:''}<label style="flex:1">Foto<input type="file" accept="image/*"></label></div>`;
+ const[a,b,x]=d.querySelectorAll('input,button');a.oninput=()=>v.nombre=a.value;b.oninput=()=>v.max=Math.max(1,+b.value||1);x.onclick=()=>{vs.splice(i,1);filas()};
+ d.querySelector('input[type=file]').onchange=e=>img(e.target.files[0],u=>{v.img=u;filas()});r.appendChild(d)})}
+function img(f,cb){if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,300/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/webp',.8))};im.src=r.result};r.readAsDataURL(f)}
+async function qrs(regen){const n=+cfg.mesas||8,cl=(await get(ref(db,'claves'))).val()||{},up={};
+ for(let i=1;i<=n;i++)if(regen||!cl[i]){cl[i]=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');up[i]=cl[i]}
+ if(Object.keys(up).length)await update(ref(db,'claves'),up);
+ const g=$('#qg'),base=new URL('mesa.html',location.href).href;g.innerHTML='';
+ for(let i=1;i<=n;i++){const d=document.createElement('div');d.className='card';d.innerHTML=`<b class="t">Mesa ${pad(i)}</b><div class="qr"></div>`;g.appendChild(d);new QRCode(d.querySelector('.qr'),{text:`${base}?m=${i}&k=${cl[i]}`,width:150,height:150})}}
+</script></body></html>
