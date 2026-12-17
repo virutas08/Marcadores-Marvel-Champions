@@ -1,8 +1,8 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marvel Champions · Panel del evento</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css"></head>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=3"></head>
 <body><main class="panel" id="app"></main>
 <script type="module">
-import {db,ref,onValue,aplicarTema,esc,vida} from './firebase.js';
+import {db,ref,onValue,aplicarTema,esc,vida} from './firebase.js?v=3';
 let cfg=null,dn={};const app=document.getElementById('app');
 const tt=()=>{const d=(cfg?.duracion||135)*60,s=cfg?.endsAt?Math.max(0,Math.round((cfg.endsAt-Date.now())/1000)):d;return[s/3600|0,s%3600/60|0,s%60].map(n=>String(n).padStart(2,'0')).join(':')};
 function draw(){const V=cfg?.villanos||[];

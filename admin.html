@@ -1,9 +1,9 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marvel Champions · Administración</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=3">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head>
 <body><main class="panel" style="max-width:640px"><header class="cab np"><div class="ab">Marvel Champions</div><h1>Administración</h1></header><div id="c"></div></main>
 <script type="module">
-import {auth,db,ref,onValue,set,get,update,remove,signInWithEmailAndPassword,onAuthStateChanged,signOut,aplicarTema,PRESETS,DEF_TEMA,esc} from './firebase.js';
+import {auth,db,ref,onValue,set,get,update,remove,signInWithEmailAndPassword,onAuthStateChanged,signOut,aplicarTema,PRESETS,DEF_TEMA,esc} from './firebase.js?v=3';
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
 let cfg={},vs=[],tema={},built=false,tmr,evs={};
 const clean=o=>JSON.parse(JSON.stringify(o));
