@@ -5,9 +5,10 @@
 import {auth,db,ref,onValue,set,runTransaction,signInAnonymously,aplicarTema,esc,vida} from './firebase.js';
 const q=new URLSearchParams(location.search),M=q.get('m'),K=q.get('k'),app=document.getElementById('app');
 let cfg=null,dn={},sel=null,delta=0,sendAt=0,sending=false,failed=false,msg='',warn='',ok=false;
+const tt=()=>{const d=(cfg?.duracion||135)*60,s=cfg?.endsAt?Math.max(0,Math.round((cfg.endsAt-Date.now())/1000)):d;return[s/3600|0,s%3600/60|0,s%60].map(n=>String(n).padStart(2,'0')).join(':')};
 const texto=()=>warn||(failed?'No se pudo enviar. Reintenta.':sending?'Guardando...':delta?'Guardando en 2 segundos...':msg||'Sin cambios pendientes');
 function draw(){if(!ok)return;const V=cfg?.villanos||[];
- const head=`<header class="cab"><div class="ab">${esc(cfg?.titulo||'Marvel Champions')}</div><h1>MESA ${esc(String(M).padStart(2,'0'))}</h1></header>`;
+ const head=`<header class="cab"><div class="ab">${esc(cfg?.titulo||'Marvel Champions')}</div><h1>MESA ${esc(String(M).padStart(2,'0'))}</h1></header><div class="tmr"><span class="ab">Tiempo restante</span><span class="num" id="tm">${tt()}</span></div>`;
  if(!V.length){app.innerHTML=head+'<div class="ctl">El evento aún no está configurado</div>';return}
  if(!V.some(v=>v.id===sel))sel=V[0].id;
  const c=V.find(v=>v.id===sel),shown=Math.max(0,Math.min(c.max,vida(cfg,dn,c)+delta)),bl=sending||failed;
@@ -22,7 +23,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.dis
  if(b.dataset.v){if(b.dataset.v===sel)return;if(sending||delta){warn='Espera a que se guarde el cambio antes de cambiar de villano.';draw();return}sel=b.dataset.v;msg='';draw()}
  else if(b.dataset.d){delta+=+b.dataset.d;warn='';msg='';sendAt=Date.now()+2000;draw()}
  else if(b.dataset.r){failed=false;enviar()}});
-setInterval(()=>{const on=delta&&!sending&&!failed;if(on&&Date.now()>=sendAt)enviar();const p=document.getElementById('pb');if(p)p.style.width=on?Math.max(0,(sendAt-Date.now())/20)+'%':'0%'},100);
+setInterval(()=>{const on=delta&&!sending&&!failed;if(on&&Date.now()>=sendAt)enviar();const t=document.getElementById('tm');if(t)t.textContent=tt();const p=document.getElementById('pb');if(p)p.style.width=on?Math.max(0,(sendAt-Date.now())/20)+'%':'0%'},100);
 (async()=>{try{if(!/^\d{1,3}$/.test(M||'')||!K)throw 0;const u=(await signInAnonymously(auth)).user;await set(ref(db,'sesiones/'+u.uid),{mesa:String(M),key:K});ok=true}
  catch(e){app.innerHTML='<header class="cab"><h1>QR no válido</h1></header><div class="ctl">Escanea de nuevo el código QR de tu mesa.</div>';return}
  onValue(ref(db,'config'),s=>{cfg=s.val();if(cfg?.tema)aplicarTema(cfg.tema);draw()});

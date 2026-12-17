@@ -5,22 +5,25 @@
 <script type="module">
 import {auth,db,ref,onValue,set,get,update,remove,signInWithEmailAndPassword,onAuthStateChanged,signOut,aplicarTema,PRESETS,DEF_TEMA,esc} from './firebase.js';
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0');
-let cfg={},vs=[],tema={},built=false,tmr;
+let cfg={},vs=[],tema={},built=false,tmr,evs={};
+const clean=o=>JSON.parse(JSON.stringify(o));
 function login(m=''){built=false;$('#c').innerHTML=`<div class="ctl"><label>Correo<input id="em" type="email" autocomplete="username"></label><label style="margin-top:8px">Contraseña<input id="pw" type="password" autocomplete="current-password"></label><p class="neg">${m}</p><button class="btn p" id="go">Entrar</button></div>`;
  $('#go').onclick=()=>signInWithEmailAndPassword(auth,$('#em').value,$('#pw').value).catch(()=>login('Correo o contraseña incorrectos'))}
 onAuthStateChanged(auth,u=>u&&!u.isAnonymous?start():login());
-function start(){onValue(ref(db,'config'),s=>{cfg=s.val()||{};if(cfg.tema)aplicarTema(cfg.tema);if(!built){built=true;tema={...DEF_TEMA,...cfg.tema};vs=(cfg.villanos||[]).map(v=>({...v}));build()}})}
+function start(){onValue(ref(db,'eventos'),s=>{evs=s.val()||{};lista()});
+ onValue(ref(db,'config'),s=>{cfg=s.val()||{};if(cfg.tema)aplicarTema(cfg.tema);if(!built){built=true;tema={...DEF_TEMA,...cfg.tema};vs=(cfg.villanos||[]).map(v=>({...v}));build()}})}
 const NOM={fondo:'Fondo',panel:'Panel',panel2:'Panel oscuro',acento:'Color principal',texto:'Texto',rojo:'Botón −',tinta:'Bordes'};
 function build(){$('#c').innerHTML=`
 <section class="card"><h2 class="t">Evento</h2>
  <label>Título<input id="ti" value="${esc(cfg.titulo||'Marvel Champions')}"></label>
  <div class="row" style="margin-top:8px"><label>Mesas<input id="me" type="number" min="1" value="${cfg.mesas||8}"></label><label>Duración (min)<input id="du" type="number" min="1" value="${cfg.duracion||135}"></label></div>
  <div class="row" style="margin-top:8px"><button class="btn p" id="gev">Guardar evento</button><button class="btn" id="ini">Iniciar / reiniciar temporizador</button><button class="btn" id="res">Poner vida al 100%</button></div><p id="m1"></p></section>
+<section class="card"><h2 class="t">Eventos guardados</h2><div class="row"><input id="en" placeholder="Nombre para guardar" style="flex:1" value="${esc(cfg.titulo||'')}"><button class="btn p" id="gu">Guardar el evento actual</button></div><div id="el" style="margin-top:8px"></div><p class="est">Se guardan título, mesas, duración, villanos, fotos y colores (no la vida). Guarda antes los cambios del evento y de los villanos.</p></section>
 <section class="card"><h2 class="t">Villanos</h2><div id="vr"></div><div class="row"><button class="btn" id="av">+ Añadir villano</button><button class="btn p" id="gv">Guardar villanos</button></div><p id="m2"></p></section>
 <section class="card"><h2 class="t">Apariencia</h2><div class="row" id="pr"></div><div class="row" id="co" style="margin-top:10px"></div><p class="est">Los cambios se aplican en directo en todos los móviles.</p></section>
 <section class="card"><h2 class="t">Códigos QR de las mesas</h2><div class="row np"><button class="btn p" id="qv">Ver / generar QR</button><button class="btn" id="qn">Regenerar todos</button><button class="btn" onclick="print()">Imprimir</button></div><div class="qg" id="qg" style="margin-top:10px"></div></section>
 <button class="btn np" id="so">Cerrar sesión</button>`;
- filas();
+ filas();lista();$('#gu').onclick=guardarEv;
  $('#gev').onclick=()=>upd({titulo:$('#ti').value,mesas:+$('#me').value||8,duracion:+$('#du').value||135},'#m1');
  $('#ini').onclick=()=>upd({endsAt:Date.now()+(+$('#du').value||135)*60000},'#m1','Temporizador iniciado');
  $('#res').onclick=async()=>{if(confirm('¿Poner la vida de todos los villanos al 100%?')){await remove(ref(db,'danio'));$('#m1').textContent='Vida restablecida'}};
@@ -32,6 +35,14 @@ function build(){$('#c').innerHTML=`
  $('#co').oninput=e=>{tema[e.target.dataset.k]=e.target.value;aplicarTema(tema);gtema()};
  $('#qv').onclick=()=>qrs(false);$('#qn').onclick=()=>confirm('Los QR antiguos dejarán de servir para nuevas conexiones. ¿Continuar?')&&qrs(true);
  $('#so').onclick=()=>signOut(auth)}
+function lista(){const l=$('#el');if(!l)return;const k=Object.keys(evs).sort((a,b)=>(evs[b].guardado||0)-(evs[a].guardado||0));
+ l.innerHTML=k.length?k.map(i=>`<div class="card row"><b style="flex:1">${esc(evs[i].nombre)}<br><small>${(evs[i].villanos||[]).length} villanos · ${evs[i].mesas} mesas · ${evs[i].duracion} min</small></b><button class="btn" data-c="${i}">Cargar</button><button class="btn" data-b="${i}">✕</button></div>`).join(''):'<p class="est">Aún no hay eventos guardados.</p>';
+ l.onclick=async e=>{const c=e.target.dataset.c,b=e.target.dataset.b;
+  if(c&&confirm('Se cargará "'+evs[c].nombre+'" como evento activo y la vida volverá al 100%. ¿Continuar?')){const v=evs[c];built=false;await remove(ref(db,'danio'));await set(ref(db,'config'),clean({titulo:v.titulo,mesas:v.mesas,duracion:v.duracion,villanos:v.villanos||[],tema:v.tema}))}
+  if(b&&confirm('¿Borrar "'+evs[b].nombre+'" de la lista?'))remove(ref(db,'eventos/'+b))}}
+async function guardarEv(){const n=$('#en').value.trim();if(!n)return;
+ try{await set(ref(db,'eventos/e'+Date.now().toString(36)),clean({nombre:n,titulo:cfg.titulo||'',mesas:cfg.mesas||8,duracion:cfg.duracion||135,villanos:cfg.villanos||[],tema:cfg.tema||tema,guardado:Date.now()}));$('#en').value=''}
+ catch(e){alert('No se pudo guardar. Comprueba que has publicado las reglas nuevas.')}}
 const gtema=()=>{clearTimeout(tmr);tmr=setTimeout(()=>set(ref(db,'config/tema'),tema),300)};
 async function upd(o,m,t='Guardado ✔'){try{await update(ref(db,'config'),o);$(m).textContent=t}catch(e){$(m).textContent='No se pudo guardar (¿reglas o sesión?)'}}
 function filas(){const r=$('#vr');r.innerHTML='';vs.forEach((v,i)=>{const d=document.createElement('div');d.className='card';
