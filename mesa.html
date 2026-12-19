@@ -1,8 +1,8 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marvel Champions · Mesa</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=5"></head>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=6"></head>
 <body><main class="panel" id="app"></main>
 <script type="module">
-import {auth,db,ref,onValue,set,update,increment,serverTimestamp,signInAnonymously,aplicarTema,esc,vida,estado,reloj,fmt,ranking,chips,onImg,HEROES,ASPECTOS,MSG_DEF,vigilante,pitido,aviso} from './firebase.js?v=5';
+import {auth,db,ref,onValue,set,update,increment,serverTimestamp,signInAnonymously,aplicarTema,esc,vida,estado,reloj,fmt,ranking,chips,onImg,HEROES,ASPECTOS,MSG_DEF,vigilante,pitido,aviso} from './firebase.js?v=6';
 const q=new URLSearchParams(location.search),M=q.get('m'),K=q.get('k'),app=document.getElementById('app');
 let cfg=null,dn={},st={},ms={},ext={},sel=null,delta=0,sendAt=0,sending=false,failed=false,pausa=false,msg='',warn='',ok=false,ed=null,ult='',listo={c:0,d:0};
 const clean=o=>JSON.parse(JSON.stringify(o)),mios=()=>Object.values(ms?.[M]?.heroes||{});

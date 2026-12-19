@@ -1,8 +1,8 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marvel Champions · Panel del evento</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=5"></head>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=6"></head>
 <body><main class="panel tv" id="app"></main><div id="ov"></div><canvas id="cf"></canvas>
 <script type="module">
-import {db,ref,onValue,aplicarTema,esc,vida,estado,reloj,fmt,ranking,chips,onImg,MSG_DEF,vigilante,pitido} from './firebase.js?v=5';
+import {db,ref,onValue,aplicarTema,esc,vida,estado,reloj,fmt,ranking,chips,onImg,MSG_DEF,vigilante,pitido} from './firebase.js?v=6';
 let cfg=null,dn={},st={},ms={},cerr=false,prev='',listo={c:0,d:0},anu='',anuT;
 const app=document.getElementById('app'),ov=document.getElementById('ov'),pad=n=>String(n).padStart(2,'0');
 const medal=i=>['🥇','🥈','🥉'][i]||i+1;
@@ -14,16 +14,16 @@ function draw(){const V=cfg?.villanos||[],E=estado(cfg,dn,st),R=reloj(cfg),rk=ra
  const lbl=R.est==='pausa'?'⏸ En pausa':R.est==='espera'?'Duración del evento':'Tiempo restante';
  app.innerHTML=`<header class="cab"><div class="ab">${esc(cfg?.titulo||'Marvel Champions')}</div><h1>Panel del evento</h1></header>
  <div class="tmr"><span class="ab">${lbl}</span><span class="num ${R.est==='pausa'?'pausa':''}" id="tm">${fmt(R.ms)}</span></div>
- <div class="cols" ${fin?'':'style="grid-template-columns:1fr"'}><div>${V.length?`<div class="vg">${V.map(v=>card(v,cfg)).join('')}</div>`:'<div class="ctl">El evento aún no está configurado</div>'}</div>
+ <div class="cols" ${fin?'':'style="grid-template-columns:1fr"'}><div>${V.length?`<div class="vgc">${V.map(v=>card(v,cfg)).join('')}</div>`:'<div class="ctl">El evento aún no está configurado</div>'}</div>
  ${fin?`<div><h2 class="s" style="margin-bottom:8px">Ranking de daño por mesa</h2><div class="rk" style="width:100%">${rk.length?filas(rk,20):'<p class="est">Sin golpes registrados</p>'}</div></div>`:''}</div>
  <div class="est np"><button class="btn" data-fs="1">Pantalla completa</button> · <a href="admin.html">Administración</a></div>`;
  if(fin&&!cerr){const btn='<button class="btn" data-x="1">Ver el panel</button>',tit='<h2 class="s">Ranking de daño por mesa</h2>';
   if(E.tipo==='victoria'){const g=rk.find(r=>r.mesa==E.mesa);
    ov.innerHTML=`<div class="ov win"><h1 class="t">¡Victoria!</h1><p>¡Enhorabuena, héroes! Habéis vencido al mal en esta ocasión.</p>
    ${E.mesa?`<div class="ctl" style="min-width:min(560px,100%)"><div class="ab">Golpe final</div><h2 style="font-size:clamp(30px,5vw,80px)">Mesa ${pad(E.mesa)}</h2><div class="hs">${chips(g?.heroes)}</div></div>`:''}
-   ${tit}<div class="rk">${filas(rk,20)}</div>${btn}</div>`}
+   ${tit}<div class="rk rk2">${filas(rk,20)}</div>${btn}</div>`}
   else ov.innerHTML=`<div class="ov lose"><h1 class="t">El mal ha ganado</h1><p>Esta vez los héroes han sido vencidos.</p>
-   <div class="vg" style="width:min(1100px,100%)">${V.map(v=>card(v,cfg,true)).join('')}</div>${tit}<div class="rk">${filas(rk,20)}</div>${btn}</div>`}
+   <div class="vgc">${V.map(v=>card(v,cfg,true)).join('')}</div>${tit}<div class="rk rk2">${filas(rk,20)}</div>${btn}</div>`}
  else ov.innerHTML=anu}
 const vig=vigilante(ev=>{const tx=esc(ev.k==='alarma'?ev.a.texto:(cfg?.mensajes?.derrotado||MSG_DEF.derrotado).replace('{nombre}',ev.v.nombre));
  anu=ev.k==='alarma'?`<div class="ov alarm"><h1 class="t">⏰ ¡Alarma!</h1><p>${tx}</p><p class="num">Quedan ${fmt(ev.ms)}</p></div>`
