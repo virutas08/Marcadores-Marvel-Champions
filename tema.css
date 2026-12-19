@@ -56,4 +56,12 @@ summary{cursor:pointer}
 .tv .vg{grid-template-columns:repeat(auto-fill,minmax(clamp(150px,16vw,300px),1fr))}
 .tv .tmr .num{font-size:clamp(40px,7vw,120px)}.tv .tmr .ab{font-size:clamp(14px,1.6vw,30px)}
 #cf{position:fixed;inset:0;pointer-events:none;z-index:60}
+.toast{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:70;width:min(440px,calc(100% - 20px));display:none;background:var(--panel2);border:3px solid var(--acento);border-radius:14px;padding:10px 12px;box-shadow:0 6px 24px #000a;text-align:center}
+.toast.alarma{background:var(--rojo);color:#fff;border-color:var(--tinta);animation:pul 1s infinite alternate}
+.toast img{height:90px;object-fit:contain;display:block;margin:0 auto 6px}
+@keyframes pul{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.03)}}
+.ov.ko{background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--acento) 35%,var(--fondo)),var(--fondo) 75%)}
+.ov.ko img{max-height:48vh;max-width:80vw;object-fit:contain}
+.ov.alarm{background:radial-gradient(circle,#7a0c12,#1a0507 80%);animation:par 1s infinite alternate}
+@keyframes par{from{filter:brightness(1)}to{filter:brightness(1.35)}}
 @media print{body{background:#fff;color:#000}.np{display:none!important}.panel{box-shadow:none;border:0;background:#fff;max-width:none}.card{background:#fff;color:#000}}

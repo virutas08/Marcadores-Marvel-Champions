@@ -40,9 +40,22 @@ export function estado(cfg,dn,st){const V=cfg?.villanos||[],r=reloj(cfg);
  return{tipo:r.est==="fin"?"derrota":r.est,ms:r.ms}}
 export function ranking(st,ms){const ks=new Set([...Object.keys(st||{}),...Object.keys(ms||{})]);
  return[...ks].map(m=>({mesa:m,danio:st?.[m]?.danio||0,cura:st?.[m]?.cura||0,golpes:st?.[m]?.golpes||0,heroes:Object.values(ms?.[m]?.heroes||{})})).filter(r=>r.golpes||r.heroes.length).sort((a,b)=>b.danio-a.danio||a.mesa-b.mesa)}
+export const MSG_DEF={derrotado:"El villano {nombre} ha sido derrotado. ¡Vamos héroes, ya falta menos para la victoria!"};
+export function vigilante(cb){let prev=null,fired=null;
+ return(cfg,dn,st)=>{const V=cfg?.villanos||[];if(!V.length)return;
+  const E=estado(cfg,dn,st),dead=V.filter(v=>vida(cfg,dn,v)<=0);
+  if(prev&&E.tipo!=="victoria")dead.filter(v=>!prev.has(v.id)).forEach(v=>cb({k:"villano",v}));
+  prev=new Set(dead.map(v=>v.id));
+  const R=reloj(cfg),tot=(cfg.duracion||135)*60000,al=(cfg.alarmas||[]).filter(a=>a&&+a.min>0&&a.min*60000<tot),first=!fired;fired=fired||new Set();
+  al.forEach(a=>{const id=a.min+"|"+a.texto,past=(R.est==="jugando"||R.est==="pausa")&&R.ms<=a.min*60000;
+   if(!past){fired.delete(id);return}
+   if(!fired.has(id)){fired.add(id);if(!first)cb({k:"alarma",a,ms:R.ms})}})}}
 // PURE-END
 
 onValue(ref(db,".info/serverTimeOffset"),s=>{off=s.val()||0});
+export function pitido(){try{const c=new(window.AudioContext||window.webkitAudioContext)();[0,.35,.7].forEach(t=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.2,c.currentTime+t);g.gain.setValueAtTime(0,c.currentTime+t+.2);o.start(c.currentTime+t);o.stop(c.currentTime+t+.25)})}catch(e){}}
+export function aviso(html,cls="",dur=8000){let t=document.getElementById("toast");if(!t){t=document.createElement("div");t.id="toast";document.body.appendChild(t)}
+ t.className="toast "+cls;t.innerHTML=html;t.style.display="block";clearTimeout(aviso.t);aviso.t=setTimeout(()=>{t.style.display="none"},dur)}
 
 // Fotos de héroes (se cargan solo las que hacen falta)
 const cache={},pend=new Set();let cbk=()=>{};

@@ -1,35 +1,40 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marvel Champions · Panel del evento</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=4"></head>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=5"></head>
 <body><main class="panel tv" id="app"></main><div id="ov"></div><canvas id="cf"></canvas>
 <script type="module">
-import {db,ref,onValue,aplicarTema,esc,vida,estado,reloj,fmt,ranking,chips,onImg} from './firebase.js?v=4';
-let cfg=null,dn={},st={},ms={},cerr=false,prev='';
+import {db,ref,onValue,aplicarTema,esc,vida,estado,reloj,fmt,ranking,chips,onImg,MSG_DEF,vigilante,pitido} from './firebase.js?v=5';
+let cfg=null,dn={},st={},ms={},cerr=false,prev='',listo={c:0,d:0},anu='',anuT;
 const app=document.getElementById('app'),ov=document.getElementById('ov'),pad=n=>String(n).padStart(2,'0');
 const medal=i=>['🥇','🥈','🥉'][i]||i+1;
 const filas=(rk,n)=>rk.slice(0,n).map((r,i)=>`<div class="r"><span class="n num">${medal(i)}</span><div><b>Mesa ${pad(r.mesa)}</b><div class="hs" style="justify-content:flex-start;margin:2px 0">${chips(r.heroes)}</div></div><span class="d num">${r.danio}</span></div>`).join('');
 const card=(v,cfg,dead)=>{const h=vida(cfg,dn,v),p=Math.round(h*100/v.max);return`<div class="v on ${h<=0||dead?'dead':''}">${v.img?`<img src="${v.img}" alt="">`:`<div class="ph">${esc((v.nombre||'?')[0])}</div>`}<b>${esc(v.nombre)}</b><span class="num">${h} / ${v.max} PV · ${p}%</span><div class="bar"><i style="width:${p}%"></i></div></div>`};
 function confeti(){const c=document.getElementById('cf'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;const k=['#ec1d24','#f5c82e','#3ea0f0','#46c26a','#fff'],P=Array.from({length:180},()=>({x:Math.random()*c.width,y:-Math.random()*c.height,v:2+Math.random()*4,s:5+Math.random()*8,c:k[Math.random()*5|0],r:Math.random()*6}));let t=0;(function f(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.y+=p.v;p.r+=.1;x.fillStyle=p.c;x.fillRect(p.x+Math.sin(p.r)*20,p.y,p.s,p.s*.6)});if(++t<420)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)})()}
-function draw(){const V=cfg?.villanos||[],E=estado(cfg,dn,st),R=reloj(cfg),rk=ranking(st,ms);
+function draw(){const V=cfg?.villanos||[],E=estado(cfg,dn,st),R=reloj(cfg),rk=ranking(st,ms),fin=E.tipo==='victoria'||E.tipo==='derrota';
  if(E.tipo!==prev){cerr=false;if(E.tipo==='victoria')confeti();prev=E.tipo}
  const lbl=R.est==='pausa'?'⏸ En pausa':R.est==='espera'?'Duración del evento':'Tiempo restante';
  app.innerHTML=`<header class="cab"><div class="ab">${esc(cfg?.titulo||'Marvel Champions')}</div><h1>Panel del evento</h1></header>
  <div class="tmr"><span class="ab">${lbl}</span><span class="num ${R.est==='pausa'?'pausa':''}" id="tm">${fmt(R.ms)}</span></div>
- <div class="cols"><div>${V.length?`<div class="vg">${V.map(v=>card(v,cfg)).join('')}</div>`:'<div class="ctl">El evento aún no está configurado</div>'}</div>
- <div><h2 class="s" style="margin-bottom:8px">Ranking de mesas</h2><div class="rk" style="width:100%">${rk.length?filas(rk,8):'<p class="est">Aún no hay golpes</p>'}</div></div></div>
+ <div class="cols" ${fin?'':'style="grid-template-columns:1fr"'}><div>${V.length?`<div class="vg">${V.map(v=>card(v,cfg)).join('')}</div>`:'<div class="ctl">El evento aún no está configurado</div>'}</div>
+ ${fin?`<div><h2 class="s" style="margin-bottom:8px">Ranking de daño por mesa</h2><div class="rk" style="width:100%">${rk.length?filas(rk,20):'<p class="est">Sin golpes registrados</p>'}</div></div>`:''}</div>
  <div class="est np"><button class="btn" data-fs="1">Pantalla completa</button> · <a href="admin.html">Administración</a></div>`;
- if(cerr||(E.tipo!=='victoria'&&E.tipo!=='derrota')){ov.innerHTML='';return}
- const btn='<button class="btn" data-x="1">Ver el panel</button>';
- if(E.tipo==='victoria'){const g=rk.find(r=>r.mesa==E.mesa);
-  ov.innerHTML=`<div class="ov win"><h1 class="t">¡Victoria!</h1><p>¡Enhorabuena, héroes! Habéis vencido al mal en esta ocasión.</p>
-  ${E.mesa?`<div class="ctl" style="min-width:min(560px,100%)"><div class="ab">Golpe final</div><h2 style="font-size:clamp(30px,5vw,80px)">Mesa ${pad(E.mesa)}</h2><div class="hs">${chips(g?.heroes)}</div></div>`:''}
-  <div class="rk">${filas(rk,3)}</div>${btn}</div>`}
- else ov.innerHTML=`<div class="ov lose"><h1 class="t">El mal ha ganado</h1><p>Esta vez los héroes han sido vencidos.</p>
-  <div class="vg" style="width:min(1100px,100%)">${V.map(v=>card(v,cfg,true)).join('')}</div><div class="rk">${filas(rk,3)}</div>${btn}</div>`}
+ if(fin&&!cerr){const btn='<button class="btn" data-x="1">Ver el panel</button>',tit='<h2 class="s">Ranking de daño por mesa</h2>';
+  if(E.tipo==='victoria'){const g=rk.find(r=>r.mesa==E.mesa);
+   ov.innerHTML=`<div class="ov win"><h1 class="t">¡Victoria!</h1><p>¡Enhorabuena, héroes! Habéis vencido al mal en esta ocasión.</p>
+   ${E.mesa?`<div class="ctl" style="min-width:min(560px,100%)"><div class="ab">Golpe final</div><h2 style="font-size:clamp(30px,5vw,80px)">Mesa ${pad(E.mesa)}</h2><div class="hs">${chips(g?.heroes)}</div></div>`:''}
+   ${tit}<div class="rk">${filas(rk,20)}</div>${btn}</div>`}
+  else ov.innerHTML=`<div class="ov lose"><h1 class="t">El mal ha ganado</h1><p>Esta vez los héroes han sido vencidos.</p>
+   <div class="vg" style="width:min(1100px,100%)">${V.map(v=>card(v,cfg,true)).join('')}</div>${tit}<div class="rk">${filas(rk,20)}</div>${btn}</div>`}
+ else ov.innerHTML=anu}
+const vig=vigilante(ev=>{const tx=esc(ev.k==='alarma'?ev.a.texto:(cfg?.mensajes?.derrotado||MSG_DEF.derrotado).replace('{nombre}',ev.v.nombre));
+ anu=ev.k==='alarma'?`<div class="ov alarm"><h1 class="t">⏰ ¡Alarma!</h1><p>${tx}</p><p class="num">Quedan ${fmt(ev.ms)}</p></div>`
+  :`<div class="ov ko">${ev.v.img?`<img src="${ev.v.img}" alt="">`:''}<p style="font-size:clamp(26px,4vw,64px);font-weight:800">${tx}</p></div>`;
+ if(ev.k==='alarma')pitido();clearTimeout(anuT);anuT=setTimeout(()=>{anu='';draw()},ev.k==='alarma'?10000:9000);draw()});
+const tick=()=>{if(listo.c&&listo.d)vig(cfg,dn,st)};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x){cerr=true;draw()}if(b.dataset.fs)document.documentElement.requestFullscreen?.()});
-onValue(ref(db,'config'),s=>{cfg=s.val();if(cfg?.tema)aplicarTema(cfg.tema);draw()});
-onValue(ref(db,'danio'),s=>{dn=s.val()||{};draw()});
+onValue(ref(db,'config'),s=>{cfg=s.val();if(cfg?.tema)aplicarTema(cfg.tema);listo.c=1;tick();draw()});
+onValue(ref(db,'danio'),s=>{dn=s.val()||{};listo.d=1;tick();draw()});
 onValue(ref(db,'stats'),s=>{st=s.val()||{};draw()});
 onValue(ref(db,'mesas'),s=>{ms=s.val()||{};draw()});
 onImg(draw);
-setInterval(()=>{if(estado(cfg,dn,st).tipo!==prev)draw();const t=document.getElementById('tm');if(t)t.textContent=fmt(reloj(cfg).ms)},500);draw();
+setInterval(()=>{tick();if(estado(cfg,dn,st).tipo!==prev)draw();const t=document.getElementById('tm');if(t)t.textContent=fmt(reloj(cfg).ms)},500);draw();
 </script></body></html>

@@ -1,16 +1,16 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marvel Champions · Administración</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=4">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=5">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head>
 <body><main class="panel" style="max-width:640px"><header class="cab np"><div class="ab">Marvel Champions</div><h1>Administración</h1></header><div id="c"></div></main>
 <script type="module">
-import {auth,db,ref,onValue,set,get,update,remove,signInWithEmailAndPassword,onAuthStateChanged,signOut,aplicarTema,PRESETS,DEF_TEMA,esc,vida,estado,reloj,fmt,ranking,chips,onImg,ahora,HEROES,slug} from './firebase.js?v=4';
+import {auth,db,ref,onValue,set,get,update,remove,signInWithEmailAndPassword,onAuthStateChanged,signOut,aplicarTema,PRESETS,DEF_TEMA,esc,vida,estado,reloj,fmt,ranking,chips,onImg,ahora,HEROES,slug,MSG_DEF} from './firebase.js?v=5';
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0'),clean=o=>JSON.parse(JSON.stringify(o));
-let cfg={},dn={},st={},ms={},evs={},his={},ext={},himg={},vs=[],tema={},built=false,tmr;
+let cfg={},dn={},st={},ms={},evs={},his={},ext={},himg={},vs=[],als=[],tema={},built=false,tmr;
 function login(m=''){built=false;$('#c').innerHTML=`<div class="ctl"><label>Correo<input id="em" type="email" autocomplete="username"></label><label style="margin-top:8px">Contraseña<input id="pw" type="password" autocomplete="current-password"></label><p class="neg">${m}</p><button class="btn p" id="go">Entrar</button></div>`;
  $('#go').onclick=()=>signInWithEmailAndPassword(auth,$('#em').value,$('#pw').value).catch(()=>login('Correo o contraseña incorrectos'))}
 onAuthStateChanged(auth,u=>u&&!u.isAnonymous?start():login());
 function start(){const S=(p,f)=>onValue(ref(db,p),s=>f(s.val()));
- S('config',v=>{cfg=v||{};if(cfg.tema)aplicarTema(cfg.tema);if(!built){built=true;tema={...DEF_TEMA,...cfg.tema};vs=(cfg.villanos||[]).map(x=>({...x}));build()}res()});
+ S('config',v=>{cfg=v||{};if(cfg.tema)aplicarTema(cfg.tema);if(!built){built=true;tema={...DEF_TEMA,...cfg.tema};vs=(cfg.villanos||[]).map(x=>({...x}));als=(cfg.alarmas||[]).map(a=>({...a}));build()}res()});
  S('eventos',v=>{evs=v||{};lista()});S('danio',v=>{dn=v||{};res()});S('stats',v=>{st=v||{};res()});S('mesas',v=>{ms=v||{};res()});
  S('historial',v=>{his=v||{};hist()});S('heroesExtra',v=>{ext=v||{};her()});S('heroesImg',v=>{himg=v||{};her()});onImg(res)}
 const NOM={fondo:'Fondo',panel:'Panel',panel2:'Panel oscuro',acento:'Color principal',texto:'Texto',rojo:'Botón −',tinta:'Bordes'};
@@ -20,6 +20,11 @@ function build(){$('#c').innerHTML=`
  <div class="row" style="margin-top:8px"><label>Mesas<input id="me" type="number" min="1" value="${cfg.mesas||8}"></label><label>Duración (min)<input id="du" type="number" min="1" value="${cfg.duracion||135}"></label></div>
  <div class="row" style="margin-top:8px"><button class="btn p" data-act="gev">Guardar evento</button><button class="btn" data-act="ini">Iniciar / reiniciar temporizador</button><button class="btn" data-act="pau" id="bp">Pausar</button><button class="btn" data-act="nue">Nuevo evento</button></div><p id="m1"></p></section>
 <section class="card"><h2 class="t">Resultado y ranking</h2><div id="rs"></div><div class="row" style="margin-top:8px"><button class="btn" data-act="arc">Archivar resultado</button></div><p id="m3"></p></section>
+<section class="card"><h2 class="t">Mensajes y alarmas</h2>
+ <label>Mensaje al derrotar a un villano<input id="md" value="${esc(cfg.mensajes?.derrotado||MSG_DEF.derrotado)}"></label><p class="est">Escribe {nombre} donde quieras que salga el nombre del villano.</p>
+ <div class="ab" style="margin:8px 0 4px">Alarmas de tiempo</div><div id="al"></div>
+ <div class="row"><button class="btn" data-act="aa">+ Añadir alarma</button><button class="btn p" data-act="ga">Guardar mensajes y alarmas</button></div><p id="m4"></p>
+ <p class="est">Cada alarma salta cuando queden esos minutos en el temporizador, en las mesas y en la pantalla del evento.</p></section>
 <section class="card"><h2 class="t">Eventos guardados</h2><div class="row"><input id="en" placeholder="Nombre para guardar" style="flex:1" value="${esc(cfg.titulo||'')}"><button class="btn p" data-act="gu">Guardar el evento actual</button></div><div id="el" style="margin-top:8px"></div><p class="est">Se guardan título, mesas, duración, villanos, fotos y colores (no la vida). Guarda antes los cambios del evento y de los villanos.</p></section>
 <section class="card"><h2 class="t">Villanos</h2><div id="vr"></div><div class="row"><button class="btn" data-act="av">+ Añadir villano</button><button class="btn p" data-act="gv">Guardar villanos</button></div><p id="m2"></p></section>
 <section class="card"><details><summary class="t">Héroes (biblioteca y fotos)</summary><p class="est">Sube la foto de cada héroe. Las mesas los eligen por nombre. Si falta alguno, añádelo aquí.</p>
@@ -29,7 +34,7 @@ function build(){$('#c').innerHTML=`
 <section class="card"><h2 class="t">Códigos QR de las mesas</h2><div class="row np"><button class="btn p" data-act="qv">Ver / generar QR</button><button class="btn" data-act="qn">Regenerar todos</button><button class="btn" onclick="print()">Imprimir</button></div><div class="qg" id="qg" style="margin-top:10px"></div></section>
 <section class="card np"><h2 class="t">Historial</h2><div id="hs"></div></section>
 <button class="btn np" data-act="so">Cerrar sesión</button>`;
- filas();lista();her();hist();
+ filas();alarmas();lista();her();hist();
  $('#pr').innerHTML=Object.keys(PRESETS).map(n=>`<button class="btn" data-p="${n}">${n}</button>`).join('');
  $('#co').innerHTML=Object.keys(NOM).map(k=>`<label>${NOM[k]}<input type="color" data-k="${k}" value="${tema[k]}"></label>`).join('');
  $('#pr').onclick=e=>{const n=e.target.dataset.p;if(!n)return;tema={...PRESETS[n]};$('#co').querySelectorAll('input').forEach(i=>i.value=tema[i.dataset.k]);aplicarTema(tema);gtema()};
@@ -50,7 +55,9 @@ $('#c').addEventListener('click',async e=>{const a=e.target.closest('[data-act]'
   if(ranking(st,ms).length&&confirm('Pulsa Aceptar para archivar antes el resultado en el historial, o Cancelar para continuar sin archivarlo.'))await archivar();
   await reset();$('#m1').textContent='Nuevo evento listo'}
  else if(a==='arc'){await archivar();$('#m3').textContent='Archivado en el historial ✔'}
- else if(a==='gu'){const n=$('#en').value.trim();if(!n)return;await set(ref(db,'eventos/e'+Date.now().toString(36)),clean({nombre:n,titulo:cfg.titulo||'',mesas:cfg.mesas||8,duracion:cfg.duracion||135,villanos:cfg.villanos||[],tema:cfg.tema||tema,guardado:Date.now()}));$('#en').value=''}
+ else if(a==='gu'){const n=$('#en').value.trim();if(!n)return;await set(ref(db,'eventos/e'+Date.now().toString(36)),clean({nombre:n,titulo:cfg.titulo||'',mesas:cfg.mesas||8,duracion:cfg.duracion||135,villanos:cfg.villanos||[],alarmas:cfg.alarmas||[],mensajes:cfg.mensajes||null,tema:cfg.tema||tema,guardado:Date.now()}));$('#en').value=''}
+ else if(a==='aa'){als.push({min:60,texto:'¡Daos prisa! Ya queda poco tiempo.'});alarmas()}
+ else if(a==='ga')await upd({alarmas:als.filter(x=>x.texto.trim()),mensajes:{derrotado:$('#md').value.trim()||MSG_DEF.derrotado}},'#m4');
  else if(a==='av'){vs.push({id:'v'+Date.now().toString(36),nombre:'Nuevo villano',max:100,img:''});filas()}
  else if(a==='gv')await upd({villanos:vs.filter(v=>v.nombre.trim())},'#m2');
  else if(a==='ha'){const n=$('#hn').value.trim();if(n){await set(ref(db,'heroesExtra/'+slug(n)),n);$('#hn').value=''}}
@@ -63,10 +70,13 @@ function res(){const b=$('#rs');if(!b)return;const E=estado(cfg,dn,st),R=reloj(c
  b.innerHTML=`<p><b>${lab}</b> · ${fmt(R.ms)}${E.tipo==='victoria'&&E.mesa?` · golpe final: mesa ${pad(E.mesa)}`:''}</p>`+(rk.length?rk.map((r,i)=>`<div class="card row"><b>${i+1}. Mesa ${pad(r.mesa)}</b><span class="num" style="margin-left:auto">${r.danio} daño · ${r.cura} cura · ${r.golpes} golpes</span><div class="hs" style="width:100%;justify-content:flex-start">${chips(r.heroes)}</div></div>`).join(''):'<p class="est">Aún no hay estadísticas.</p>');
  const bp=$('#bp');if(bp)bp.textContent=R.est==='pausa'?'Reanudar':'Pausar'}
 setInterval(res,1000);
+function alarmas(){const r=$('#al');if(!r)return;r.innerHTML=als.length?'':'<p class="est">Aún no hay alarmas.</p>';
+ als.forEach((a,i)=>{const d=document.createElement('div');d.className='card row';d.innerHTML=`<label style="width:90px">Minutos<input type="number" min="1" value="${a.min}"></label><label style="flex:1;min-width:160px">Mensaje<input value="${esc(a.texto)}"></label><button class="btn">✕</button>`;
+  const[m,t,x]=d.querySelectorAll('input,button');m.oninput=()=>a.min=Math.max(1,+m.value||1);t.oninput=()=>a.texto=t.value;x.onclick=()=>{als.splice(i,1);alarmas()};r.appendChild(d)})}
 function lista(){const l=$('#el');if(!l)return;const k=Object.keys(evs).sort((a,b)=>(evs[b].guardado||0)-(evs[a].guardado||0));
  l.innerHTML=k.length?k.map(i=>`<div class="card row"><b style="flex:1">${esc(evs[i].nombre)}<br><small>${(evs[i].villanos||[]).length} villanos · ${evs[i].mesas} mesas · ${evs[i].duracion} min</small></b><button class="btn" data-c="${i}">Cargar</button><button class="btn" data-b="${i}">✕</button></div>`).join(''):'<p class="est">Aún no hay eventos guardados.</p>';
  l.onclick=async e=>{const c=e.target.dataset.c,b=e.target.dataset.b;
-  if(c&&confirm('Se cargará "'+evs[c].nombre+'" como evento activo; se borrarán la vida, las estadísticas y los héroes de las mesas. ¿Continuar?')){const v=evs[c];built=false;await reset();await set(ref(db,'config'),clean({titulo:v.titulo,mesas:v.mesas,duracion:v.duracion,villanos:v.villanos||[],tema:v.tema}))}
+  if(c&&confirm('Se cargará "'+evs[c].nombre+'" como evento activo; se borrarán la vida, las estadísticas y los héroes de las mesas. ¿Continuar?')){const v=evs[c];built=false;await reset();await set(ref(db,'config'),clean({titulo:v.titulo,mesas:v.mesas,duracion:v.duracion,villanos:v.villanos||[],alarmas:v.alarmas||[],mensajes:v.mensajes||null,tema:v.tema}))}
   if(b&&confirm('¿Borrar "'+evs[b].nombre+'" de la lista?'))remove(ref(db,'eventos/'+b))}}
 function hist(){const l=$('#hs');if(!l)return;const k=Object.keys(his).sort((a,b)=>his[b].fecha-his[a].fecha);
  l.innerHTML=k.length?k.map(i=>{const h=his[i];return`<details class="card"><summary><b>${new Date(h.fecha).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'})}</b> · ${esc(h.titulo)} · ${esc((h.resultado||'').toUpperCase())}</summary>${(h.ranking||[]).map((r,j)=>`<p>${j+1}. Mesa ${pad(r.mesa)} — ${r.danio} daño, ${r.cura} cura, ${r.golpes} golpes${h.ultimoGolpe==r.mesa?' · golpe final':''}<br><small>${Object.values(r.heroes||{}).map(x=>esc(x.nombre)).join(', ')}</small></p>`).join('')||'<p class="est">Sin estadísticas</p>'}<button class="btn" data-del="${i}">Borrar</button></details>`}).join(''):'<p class="est">El historial está vacío.</p>';
