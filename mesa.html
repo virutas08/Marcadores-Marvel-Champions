@@ -1,31 +1,50 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marvel Champions · Mesa</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=3"></head>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=4"></head>
 <body><main class="panel" id="app"></main>
 <script type="module">
-import {auth,db,ref,onValue,set,runTransaction,signInAnonymously,aplicarTema,esc,vida} from './firebase.js?v=3';
+import {auth,db,ref,onValue,set,update,increment,serverTimestamp,signInAnonymously,aplicarTema,esc,vida,estado,reloj,fmt,ranking,chips,onImg,HEROES,ASPECTOS} from './firebase.js?v=4';
 const q=new URLSearchParams(location.search),M=q.get('m'),K=q.get('k'),app=document.getElementById('app');
-let cfg=null,dn={},sel=null,delta=0,sendAt=0,sending=false,failed=false,msg='',warn='',ok=false;
-const tt=()=>{const d=(cfg?.duracion||135)*60,s=cfg?.endsAt?Math.max(0,Math.round((cfg.endsAt-Date.now())/1000)):d;return[s/3600|0,s%3600/60|0,s%60].map(n=>String(n).padStart(2,'0')).join(':')};
-const texto=()=>warn||(failed?'No se pudo enviar. Reintenta.':sending?'Guardando...':delta?'Guardando en 2 segundos...':msg||'Sin cambios pendientes');
-function draw(){if(!ok)return;const V=cfg?.villanos||[];
- const head=`<header class="cab"><div class="ab">${esc(cfg?.titulo||'Marvel Champions')}</div><h1>MESA ${esc(String(M).padStart(2,'0'))}</h1></header><div class="tmr"><span class="ab">Tiempo restante</span><span class="num" id="tm">${tt()}</span></div>`;
- if(!V.length){app.innerHTML=head+'<div class="ctl">El evento aún no está configurado</div>';return}
+let cfg=null,dn={},st={},ms={},ext={},sel=null,delta=0,sendAt=0,sending=false,failed=false,pausa=false,msg='',warn='',ok=false,ed=null,ult='';
+const clean=o=>JSON.parse(JSON.stringify(o)),mios=()=>Object.values(ms?.[M]?.heroes||{});
+const texto=()=>warn||(pausa?'Evento en pausa':failed?'No se pudo enviar. Reintenta.':sending?'Guardando...':delta?'Guardando en 2 segundos...':msg||'Sin cambios pendientes');
+function head(){const R=reloj(cfg),l=R.est==='pausa'?'En pausa':R.est==='espera'?'Duración':'Tiempo restante';
+ return`<header class="cab"><div class="ab">${esc(cfg?.titulo||'Marvel Champions')}</div><h1>MESA ${esc(String(M).padStart(2,'0'))}</h1></header><div class="tmr"><span class="ab">${l}</span><span class="num ${R.est==='pausa'?'pausa':''}" id="tm">${fmt(R.ms)}</span></div>`}
+function draw(){if(!ok||ed)return;const V=cfg?.villanos||[],E=estado(cfg,dn,st);ult=E.tipo;pausa=E.tipo==='pausa';const h=head();
+ if(E.tipo==='victoria'){app.innerHTML=h+`<div class="ctl win"><h1>¡Victoria!</h1><p>Los héroes han vencido al mal.</p>${E.mesa==M?'<p class="ab" style="color:var(--acento)">¡Vuestra mesa dio el golpe final!</p>':''}<p class="est">Mira la pantalla del evento.</p></div>`;return}
+ if(E.tipo==='derrota'){app.innerHTML=h+'<div class="ctl"><h1 style="font-size:30px">Se acabó el tiempo</h1><p>El mal ha ganado esta vez.</p><p class="est">Mira la pantalla del evento.</p></div>';return}
+ const hs=mios(),hb=`<div class="ctl"><div class="ab">Héroes de la mesa</div><div class="hs">${hs.length?chips(hs):'<span class="est">Aún no hay héroes</span>'}</div><button class="btn" data-e="1">${hs.length?'Editar héroes':'Registrar héroes'}</button></div>`;
+ if(!V.length){app.innerHTML=h+hb+'<div class="ctl">El evento aún no está configurado</div>';return}
  if(!V.some(v=>v.id===sel))sel=V[0].id;
- const c=V.find(v=>v.id===sel),shown=Math.max(0,Math.min(c.max,vida(cfg,dn,c)+delta)),bl=sending||failed;
- app.innerHTML=head+`<h2 class="s">Selecciona el villano</h2><div class="vg">${V.map(v=>`<button class="v ${v.id===sel?'on':''}" data-v="${esc(v.id)}">${v.img?`<img src="${v.img}" alt="">`:`<div class="ph">${esc((v.nombre||'?')[0])}</div>`}<b>${esc(v.nombre)}</b><span class="num">${vida(cfg,dn,v)} PV</span></button>`).join('')}</div>
+ const c=V.find(v=>v.id===sel),shown=Math.max(0,Math.min(c.max,vida(cfg,dn,c)+delta)),bl=sending||failed||pausa,rk=ranking(st,ms),yo=rk.findIndex(r=>r.mesa==M);
+ app.innerHTML=h+hb+`<h2 class="s">Selecciona el villano</h2><div class="vg">${V.map(v=>`<button class="v ${v.id===sel?'on':''}" data-v="${esc(v.id)}">${v.img?`<img src="${v.img}" alt="">`:`<div class="ph">${esc((v.nombre||'?')[0])}</div>`}<b>${esc(v.nombre)}</b><span class="num">${vida(cfg,dn,v)} PV</span></button>`).join('')}</div>
  <section class="ctl"><h2>${esc(c.nombre)}</h2><div class="ab">Vida del villano</div><div class="big num">${shown} <small>/ ${c.max} PV</small></div>
  <div class="bt"><button class="mn" data-d="-1" ${bl||shown<=0?'disabled':''}>−</button><div><div class="num ${delta>0?'pos':delta<0?'neg':''}" style="font-size:34px">${delta>0?'+':''}${delta}</div><div class="ab" style="font-size:12px">Cambio</div></div><button class="ms" data-d="1" ${bl||shown>=c.max?'disabled':''}>+</button></div>
- <div class="msg">${esc(texto())}<div class="bar"><i id="pb"></i></div>${failed?'<button class="btn p" data-r="1" style="margin-top:8px">Reintentar envío</button>':''}</div></section><div class="est">Conectado · En directo</div>`}
-async function enviar(){if(sending||!delta)return;const d=delta,id=sel;sending=true;warn='';draw();
- try{await runTransaction(ref(db,`danio/${M}/${id}`),c=>(c||0)+d);delta-=d;msg=delta?'':'Guardado ✔';if(delta)sendAt=Date.now()+2000}catch(e){failed=true}
+ <div class="msg">${esc(texto())}<div class="bar"><i id="pb"></i></div>${failed?'<button class="btn p" data-r="1" style="margin-top:8px">Reintentar envío</button>':''}</div></section>
+ <div class="est">Daño de la mesa: ${st?.[M]?.danio||0}${yo>=0?' · puesto '+(yo+1):''} · Conectado</div>`}
+function renderEd(){const n=ed.n,ops=[...new Set([...HEROES,...Object.values(ext)])].sort((a,b)=>a.localeCompare(b,'es')).map(x=>`<option value="${esc(x)}">`).join('');
+ app.innerHTML=head()+`<section class="ctl"><h2>Héroes de la mesa</h2><div class="ab" style="margin-top:6px">Participantes</div><div class="row" style="justify-content:center;margin:8px 0">${[1,2,3,4].map(i=>`<button class="btn ${i===n?'p':''}" data-n="${i}">${i}</button>`).join('')}</div>
+ ${Array.from({length:n},(_,i)=>`<div class="slot"><input list="hl" data-i="${i}" placeholder="Héroe ${i+1}" value="${esc(ed.l[i]?.nombre||'')}"><select data-a="${i}"><option value="">Aspecto (opcional)</option>${Object.keys(ASPECTOS).map(a=>`<option ${ed.l[i]?.aspecto===a?'selected':''}>${a}</option>`).join('')}</select></div>`).join('')}
+ <datalist id="hl">${ops}</datalist><div class="row" style="justify-content:center;margin-top:8px"><button class="btn p" data-g="1">Guardar</button><button class="btn" data-x="1">Cancelar</button></div><p id="em" class="neg"></p></section>`}
+async function enviar(){if(sending||!delta||pausa)return;const d=delta,id=sel;sending=true;warn='';draw();
+ try{await update(ref(db),{[`danio/${M}/${id}`]:increment(d),[`stats/${M}/danio`]:increment(d<0?-d:0),[`stats/${M}/cura`]:increment(d>0?d:0),[`stats/${M}/golpes`]:increment(1),[`stats/${M}/ult`]:serverTimestamp()});delta-=d;msg=delta?'':'Guardado ✔';if(delta)sendAt=Date.now()+2000}catch(e){failed=true}
  sending=false;draw()}
-app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
- if(b.dataset.v){if(b.dataset.v===sel)return;if(sending||delta){warn='Espera a que se guarde el cambio antes de cambiar de villano.';draw();return}sel=b.dataset.v;msg='';draw()}
- else if(b.dataset.d){delta+=+b.dataset.d;warn='';msg='';sendAt=Date.now()+2000;draw()}
- else if(b.dataset.r){failed=false;enviar()}});
-setInterval(()=>{const on=delta&&!sending&&!failed;if(on&&Date.now()>=sendAt)enviar();const t=document.getElementById('tm');if(t)t.textContent=tt();const p=document.getElementById('pb');if(p)p.style.width=on?Math.max(0,(sendAt-Date.now())/20)+'%':'0%'},100);
+app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const D=b.dataset;
+ if(D.e){ed={n:Math.max(1,mios().length),l:mios().map(h=>({...h}))};renderEd()}
+ else if(D.n){ed.n=+D.n;renderEd()}
+ else if(D.x){ed=null;draw()}
+ else if(D.g){const l=Array.from({length:ed.n},(_,i)=>ed.l[i]).filter(h=>h?.nombre?.trim()).map(h=>clean({nombre:h.nombre.trim().slice(0,40),aspecto:h.aspecto||undefined}));
+  if(!l.length){document.getElementById('em').textContent='Escribe al menos un héroe';return}
+  try{await set(ref(db,`mesas/${M}/heroes`),l);ed=null;draw()}catch(x){document.getElementById('em').textContent='No se pudo guardar. Inténtalo de nuevo.'}}
+ else if(D.v){if(D.v===sel)return;if(sending||delta){warn='Espera a que se guarde el cambio antes de cambiar de villano.';draw();return}sel=D.v;msg='';draw()}
+ else if(D.d){delta+=+D.d;warn='';msg='';sendAt=Date.now()+2000;draw()}
+ else if(D.r){failed=false;enviar()}});
+app.addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==undefined&&ed)(ed.l[i]??={}).nombre=e.target.value});
+app.addEventListener('change',e=>{const i=e.target.dataset.a;if(i!==undefined&&ed)(ed.l[i]??={}).aspecto=e.target.value});
+setInterval(()=>{if(!ok)return;if(!ed&&estado(cfg,dn,st).tipo!==ult)draw();const on=delta&&!sending&&!failed&&!pausa;if(on&&Date.now()>=sendAt)enviar();
+ const t=document.getElementById('tm');if(t)t.textContent=fmt(reloj(cfg).ms);const p=document.getElementById('pb');if(p)p.style.width=on?Math.max(0,(sendAt-Date.now())/20)+'%':'0%'},100);
 (async()=>{try{if(!/^\d{1,3}$/.test(M||'')||!K)throw 0;const u=(await signInAnonymously(auth)).user;await set(ref(db,'sesiones/'+u.uid),{mesa:String(M),key:K});ok=true}
  catch(e){app.innerHTML='<header class="cab"><h1>QR no válido</h1></header><div class="ctl">Escanea de nuevo el código QR de tu mesa.</div>';return}
  onValue(ref(db,'config'),s=>{cfg=s.val();if(cfg?.tema)aplicarTema(cfg.tema);draw()});
- onValue(ref(db,'danio'),s=>{dn=s.val()||{};draw()})})();
+ onValue(ref(db,'danio'),s=>{dn=s.val()||{};draw()});onValue(ref(db,'stats'),s=>{st=s.val()||{};draw()});
+ onValue(ref(db,'mesas'),s=>{ms=s.val()||{};draw()});onValue(ref(db,'heroesExtra'),s=>{ext=s.val()||{}});onImg(draw)})();
 </script></body></html>

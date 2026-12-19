@@ -1,8 +1,7 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getDatabase} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
-import {getAuth} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-export {ref,onValue,set,get,update,remove,runTransaction} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
-export {signInAnonymously,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getDatabase,ref,onValue,set,get,update,remove,increment,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import {getAuth,signInAnonymously,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+export {ref,onValue,set,get,update,remove,increment,serverTimestamp,signInAnonymously,signInWithEmailAndPassword,onAuthStateChanged,signOut};
 const app=initializeApp({
   apiKey:"AIzaSyCgc7n6gdE2UQiXXDyI7odQWxzfbkubqWU",
   authDomain:"marvel-champions-evento.firebaseapp.com",
@@ -23,4 +22,32 @@ export const PRESETS={
 export const DEF_TEMA=PRESETS["Marvel"];
 export const aplicarTema=t=>{for(const[k,v]of Object.entries({...DEF_TEMA,...t}))document.documentElement.style.setProperty("--"+k,v)};
 export const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// PURE-START
+export const ASPECTOS={"Agresión":"#e23b3b","Justicia":"#f5c82e","Liderazgo":"#3ea0f0","Protección":"#46c26a","Reserva":"#e0559b"};
+export const HEROES=["Spider-Man","Capitana Marvel","She-Hulk","Iron Man","Pantera Negra","Capitán América","Ms. Marvel","Thor","Viuda Negra","Doctor Strange","Hulk","Ojo de Halcón","Spider-Woman","Ant-Man","Avispa","Quicksilver","Bruja Escarlata","Groot","Rocket Raccoon","Star-Lord","Gamora","Drax","Venom","Nébula","War Machine","Visión","Valquiria","Adam Warlock","Spectrum","Ghost-Spider","Spider-Ham","Miles Morales","Colossus","Shadowcat","Cíclope","Fénix","Lobezno","Tormenta","Gambito","Pícara","Cable","Domino","Psylocke","Ángel","Iceman","Júbilo","Rondador Nocturno","Magneto","Deadpool","Bishop","Magik","X-23"];
+export const slug=n=>String(n||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+let off=0;
+export const ahora=()=>Date.now()+off;
 export const vida=(cfg,dn,v)=>{let s=0;for(const m in dn)s+=dn[m]?.[v.id]||0;return Math.max(0,Math.min(v.max,v.max+s))};
+export const fmt=ms=>{const s=Math.ceil(ms/1000);return[s/3600|0,s%3600/60|0,s%60].map(n=>String(n).padStart(2,"0")).join(":")};
+export function reloj(cfg){const d=(cfg?.duracion||135)*60000;
+ if(cfg?.pausado)return{est:"pausa",ms:cfg.restante??d};
+ if(!cfg?.endsAt)return{est:"espera",ms:d};
+ const ms=Math.max(0,cfg.endsAt-ahora());return{est:ms?"jugando":"fin",ms}}
+export function estado(cfg,dn,st){const V=cfg?.villanos||[],r=reloj(cfg);
+ if(V.length&&V.every(v=>vida(cfg,dn,v)<=0)){let m=null,t=-1;for(const k in st||{}){const u=st[k]?.ult||0;if(u>t){t=u;m=k}}return{tipo:"victoria",mesa:m,ts:t,ms:r.ms}}
+ return{tipo:r.est==="fin"?"derrota":r.est,ms:r.ms}}
+export function ranking(st,ms){const ks=new Set([...Object.keys(st||{}),...Object.keys(ms||{})]);
+ return[...ks].map(m=>({mesa:m,danio:st?.[m]?.danio||0,cura:st?.[m]?.cura||0,golpes:st?.[m]?.golpes||0,heroes:Object.values(ms?.[m]?.heroes||{})})).filter(r=>r.golpes||r.heroes.length).sort((a,b)=>b.danio-a.danio||a.mesa-b.mesa)}
+// PURE-END
+
+onValue(ref(db,".info/serverTimeOffset"),s=>{off=s.val()||0});
+
+// Fotos de héroes (se cargan solo las que hacen falta)
+const cache={},pend=new Set();let cbk=()=>{};
+export const onImg=f=>{cbk=f};
+export const heroImg=id=>{if(!id)return"";if(id in cache)return cache[id];
+ if(!pend.has(id)){pend.add(id);get(ref(db,"heroesImg/"+id)).then(s=>{cache[id]=s.val()||"";cbk()}).catch(()=>{cache[id]=""})}return""};
+export const chips=l=>(l||[]).map(h=>{const im=heroImg(slug(h.nombre));
+ return`<span class="hh">${im?`<img src="${im}" alt="">`:`<b>${esc((h.nombre||"?")[0])}</b>`}<span>${esc(h.nombre)}${h.aspecto?` <i style="color:${ASPECTOS[h.aspecto]||"inherit"};font-style:normal">●</i>`:""}</span></span>`}).join("");
