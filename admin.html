@@ -1,97 +1,134 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marvel Champions · Administración</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=6">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=7">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head>
-<body><main class="panel" style="max-width:640px"><header class="cab np"><div class="ab">Marvel Champions</div><h1>Administración</h1></header><div id="c"></div></main>
+<body><main class="panel ad" id="app"><header class="cab np"><div class="ab">Marvel Champions</div><h1>Administración</h1></header><div id="c"></div></main>
 <script type="module">
-import {auth,db,ref,onValue,set,get,update,remove,signInWithEmailAndPassword,onAuthStateChanged,signOut,aplicarTema,PRESETS,DEF_TEMA,esc,vida,estado,reloj,fmt,ranking,chips,onImg,ahora,HEROES,slug,MSG_DEF} from './firebase.js?v=6';
+import {auth,db,ref,onValue,set,get,update,remove,signInWithEmailAndPassword,onAuthStateChanged,signOut,PRESETS,DEF_TEMA,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,ahora,HEROES,MSG_DEF} from './firebase.js?v=7';
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0'),clean=o=>JSON.parse(JSON.stringify(o));
-let cfg={},dn={},st={},ms={},evs={},his={},ext={},himg={},vs=[],als=[],tema={},built=false,tmr;
-function login(m=''){built=false;$('#c').innerHTML=`<div class="ctl"><label>Correo<input id="em" type="email" autocomplete="username"></label><label style="margin-top:8px">Contraseña<input id="pw" type="password" autocomplete="current-password"></label><p class="neg">${m}</p><button class="btn p" id="go">Entrar</button></div>`;
+const S={vs:[],ps:[],als:[],tema:{},sucio:{}};
+let cfg={},dn={},st={},ms={},evs={},his={},ext={},himg={},tab=(location.hash||'#directo').slice(1),ready=false,logged=false,loaded=false,reinit=false,started=false,U=[],tmr;
+const TABS=[['directo','🔴 En directo'],['evento','⚙ Evento'],['villanos','👾 Villanos y planes'],['heroes','🦸 Héroes'],['avisos','🔔 Avisos'],['apariencia','🎨 Apariencia'],['mesas','📱 Mesas']];
+const items=()=>[...(cfg.villanos||[]).map(v=>({...v,t:'v'})),...(cfg.planes||[]).map(p=>({...p,t:'p'}))];
+/* ---------- acceso ---------- */
+function login(m=''){ready=false;$('#c').innerHTML=`<div class="ctl"><label>Correo<input id="em" type="email" autocomplete="username"></label><label style="margin-top:8px">Contraseña<input id="pw" type="password" autocomplete="current-password"></label><p class="neg">${m}</p><button class="btn p" id="go">Entrar</button></div>`;
  $('#go').onclick=()=>signInWithEmailAndPassword(auth,$('#em').value,$('#pw').value).catch(()=>login('Correo o contraseña incorrectos'))}
-onAuthStateChanged(auth,u=>u&&!u.isAnonymous?start():login());
-function start(){const S=(p,f)=>onValue(ref(db,p),s=>f(s.val()));
- S('config',v=>{cfg=v||{};if(cfg.tema)aplicarTema(cfg.tema);if(!built){built=true;tema={...DEF_TEMA,...cfg.tema};vs=(cfg.villanos||[]).map(x=>({...x}));als=(cfg.alarmas||[]).map(a=>({...a}));build()}res()});
- S('eventos',v=>{evs=v||{};lista()});S('danio',v=>{dn=v||{};res()});S('stats',v=>{st=v||{};res()});S('mesas',v=>{ms=v||{};res()});
- S('historial',v=>{his=v||{};hist()});S('heroesExtra',v=>{ext=v||{};her()});S('heroesImg',v=>{himg=v||{};her()});onImg(res)}
-const NOM={fondo:'Fondo',panel:'Panel',panel2:'Panel oscuro',acento:'Color principal',texto:'Texto',rojo:'Botón −',tinta:'Bordes'};
-function build(){$('#c').innerHTML=`
-<section class="card"><h2 class="t">Evento</h2>
- <label>Título<input id="ti" value="${esc(cfg.titulo||'Marvel Champions')}"></label>
- <div class="row" style="margin-top:8px"><label>Mesas<input id="me" type="number" min="1" value="${cfg.mesas||8}"></label><label>Duración (min)<input id="du" type="number" min="1" value="${cfg.duracion||135}"></label></div>
- <div class="row" style="margin-top:8px"><button class="btn p" data-act="gev">Guardar evento</button><button class="btn" data-act="ini">Iniciar / reiniciar temporizador</button><button class="btn" data-act="pau" id="bp">Pausar</button><button class="btn" data-act="nue">Nuevo evento</button></div><p id="m1"></p></section>
-<section class="card"><h2 class="t">Resultado y ranking</h2><div id="rs"></div><div class="row" style="margin-top:8px"><button class="btn" data-act="arc">Archivar resultado</button></div><p id="m3"></p></section>
-<section class="card"><h2 class="t">Mensajes y alarmas</h2>
- <label>Mensaje al derrotar a un villano<input id="md" value="${esc(cfg.mensajes?.derrotado||MSG_DEF.derrotado)}"></label><p class="est">Escribe {nombre} donde quieras que salga el nombre del villano.</p>
- <div class="ab" style="margin:8px 0 4px">Alarmas de tiempo</div><div id="al"></div>
- <div class="row"><button class="btn" data-act="aa">+ Añadir alarma</button><button class="btn p" data-act="ga">Guardar mensajes y alarmas</button></div><p id="m4"></p>
- <p class="est">Cada alarma salta cuando queden esos minutos en el temporizador, en las mesas y en la pantalla del evento.</p></section>
-<section class="card"><h2 class="t">Eventos guardados</h2><div class="row"><input id="en" placeholder="Nombre para guardar" style="flex:1" value="${esc(cfg.titulo||'')}"><button class="btn p" data-act="gu">Guardar el evento actual</button></div><div id="el" style="margin-top:8px"></div><p class="est">Se guardan título, mesas, duración, villanos, fotos y colores (no la vida). Guarda antes los cambios del evento y de los villanos.</p></section>
-<section class="card"><h2 class="t">Villanos</h2><div id="vr"></div><div class="row"><button class="btn" data-act="av">+ Añadir villano</button><button class="btn p" data-act="gv">Guardar villanos</button></div><p id="m2"></p></section>
-<section class="card"><details><summary class="t">Héroes (biblioteca y fotos)</summary><p class="est">Sube la foto de cada héroe. Las mesas los eligen por nombre. Si falta alguno, añádelo aquí.</p>
- <div class="row"><input id="hn" placeholder="Nuevo héroe" style="flex:1"><button class="btn" data-act="ha">Añadir</button></div>
- <input id="hb" placeholder="Buscar héroe..." style="margin:8px 0"><div id="hl"></div></details></section>
-<section class="card"><h2 class="t">Apariencia</h2><div class="row" id="pr"></div><div class="row" id="co" style="margin-top:10px"></div><p class="est">Los cambios se aplican en directo en todos los móviles.</p></section>
-<section class="card"><h2 class="t">Códigos QR de las mesas</h2><div class="row np"><button class="btn p" data-act="qv">Ver / generar QR</button><button class="btn" data-act="qn">Regenerar todos</button><button class="btn" onclick="print()">Imprimir</button></div><div class="qg" id="qg" style="margin-top:10px"></div></section>
-<section class="card np"><h2 class="t">Historial</h2><div id="hs"></div></section>
-<button class="btn np" data-act="so">Cerrar sesión</button>`;
- filas();alarmas();lista();her();hist();
- $('#pr').innerHTML=Object.keys(PRESETS).map(n=>`<button class="btn" data-p="${n}">${n}</button>`).join('');
- $('#co').innerHTML=Object.keys(NOM).map(k=>`<label>${NOM[k]}<input type="color" data-k="${k}" value="${tema[k]}"></label>`).join('');
- $('#pr').onclick=e=>{const n=e.target.dataset.p;if(!n)return;tema={...PRESETS[n]};$('#co').querySelectorAll('input').forEach(i=>i.value=tema[i.dataset.k]);aplicarTema(tema);gtema()};
- $('#co').oninput=e=>{tema[e.target.dataset.k]=e.target.value;aplicarTema(tema);gtema()};
- $('#hb').oninput=her;
- $('#hl').onchange=e=>{const s=e.target.dataset.h;if(s&&e.target.files[0])img(e.target.files[0],200,u=>set(ref(db,'heroesImg/'+s),u))};
- $('#hl').onclick=e=>{const q=e.target.dataset.q,r=e.target.dataset.r;if(q)remove(ref(db,'heroesImg/'+q));if(r&&confirm('¿Quitar este héroe de la lista?')){remove(ref(db,'heroesExtra/'+r));remove(ref(db,'heroesImg/'+r))}}}
-const gtema=()=>{clearTimeout(tmr);tmr=setTimeout(()=>set(ref(db,'config/tema'),tema),300)};
-async function upd(o,m,t='Guardado ✔'){try{await update(ref(db,'config'),o);$(m).textContent=t}catch(e){$(m).textContent='No se pudo guardar (¿reglas o sesión?)'}}
-async function reset(){await Promise.all(['danio','stats','mesas'].map(k=>remove(ref(db,k))));await update(ref(db,'config'),{endsAt:null,pausado:null,restante:null})}
-async function archivar(){const E=estado(cfg,dn,st);await set(ref(db,'historial/h'+Date.now().toString(36)),clean({fecha:Date.now(),titulo:cfg.titulo||'',resultado:E.tipo,ultimoGolpe:E.mesa||null,duracion:cfg.duracion||0,villanos:(cfg.villanos||[]).map(v=>({nombre:v.nombre,max:v.max,hp:vida(cfg,dn,v)})),ranking:ranking(st,ms)}))}
-$('#c').addEventListener('click',async e=>{const a=e.target.closest('[data-act]')?.dataset.act;if(!a)return;
- try{
- if(a==='gev')await upd({titulo:$('#ti').value,mesas:+$('#me').value||8,duracion:+$('#du').value||135},'#m1');
- else if(a==='ini')await upd({endsAt:ahora()+(+$('#du').value||135)*60000,pausado:null,restante:null},'#m1','Temporizador iniciado');
- else if(a==='pau'){const R=reloj(cfg);if(R.est==='pausa')await upd({pausado:null,restante:null,endsAt:ahora()+R.ms},'#m1','Evento reanudado');else if(R.est==='jugando')await upd({pausado:true,restante:R.ms,endsAt:null},'#m1','Evento en pausa');else $('#m1').textContent='Inicia primero el temporizador'}
- else if(a==='nue'){if(!confirm('Nuevo evento: la vida de los villanos vuelve al 100% y se borran las estadísticas y los héroes de las mesas. ¿Continuar?'))return;
-  if(ranking(st,ms).length&&confirm('Pulsa Aceptar para archivar antes el resultado en el historial, o Cancelar para continuar sin archivarlo.'))await archivar();
-  await reset();$('#m1').textContent='Nuevo evento listo'}
- else if(a==='arc'){await archivar();$('#m3').textContent='Archivado en el historial ✔'}
- else if(a==='gu'){const n=$('#en').value.trim();if(!n)return;await set(ref(db,'eventos/e'+Date.now().toString(36)),clean({nombre:n,titulo:cfg.titulo||'',mesas:cfg.mesas||8,duracion:cfg.duracion||135,villanos:cfg.villanos||[],alarmas:cfg.alarmas||[],mensajes:cfg.mensajes||null,tema:cfg.tema||tema,guardado:Date.now()}));$('#en').value=''}
- else if(a==='aa'){als.push({min:60,texto:'¡Daos prisa! Ya queda poco tiempo.'});alarmas()}
- else if(a==='ga')await upd({alarmas:als.filter(x=>x.texto.trim()),mensajes:{derrotado:$('#md').value.trim()||MSG_DEF.derrotado}},'#m4');
- else if(a==='av'){vs.push({id:'v'+Date.now().toString(36),nombre:'Nuevo villano',max:100,img:''});filas()}
- else if(a==='gv')await upd({villanos:vs.filter(v=>v.nombre.trim())},'#m2');
- else if(a==='ha'){const n=$('#hn').value.trim();if(n){await set(ref(db,'heroesExtra/'+slug(n)),n);$('#hn').value=''}}
- else if(a==='qv')await qrs(false);
- else if(a==='qn'){if(confirm('Los QR antiguos dejarán de servir para nuevas conexiones. ¿Continuar?'))await qrs(true)}
- else if(a==='so')signOut(auth);
- }catch(x){alert('No se pudo completar la acción. Comprueba que has publicado las reglas nuevas.')}});
-function res(){const b=$('#rs');if(!b)return;const E=estado(cfg,dn,st),R=reloj(cfg),rk=ranking(st,ms);
+onAuthStateChanged(auth,u=>{if(u&&!u.isAnonymous){logged=true;start();if(loaded){init();shell()}}else{logged=false;ready=false;U.forEach(f=>f());U=[];started=false;login()}});
+function start(){if(started)return;started=true;const O=(p,f)=>U.push(onValue(ref(db,p),s=>f(s.val()),()=>{})),a=(t,f)=>()=>{if(ready&&tab===t)f()};
+ O('config',v=>{cfg=v||{};loaded=true;if(!logged)return;if(!ready||reinit){reinit=false;init();shell()}else a('directo',dirVals)()});
+ O('danio',v=>{dn=v||{};a('directo',dirVals)()});O('stats',v=>{st=v||{};a('directo',dirVals)()});O('mesas',v=>{ms=v||{};a('directo',dirVals)()});
+ O('eventos',v=>{evs=v||{};a('evento',lista)()});O('historial',v=>{his=v||{};a('mesas',hist)()});
+ O('heroesExtra',v=>{ext=v||{};a('heroes',her)()});O('heroesImg',v=>{himg=v||{};a('heroes',her)()});onImg(a('directo',dirVals))}
+function init(){S.vs=(cfg.villanos||[]).map(x=>({...x}));S.ps=(cfg.planes||[]).map(x=>({...x}));S.als=(cfg.alarmas||[]).map(x=>({...x}));S.tema={...DEF_TEMA,...cfg.tema};S.sucio={}}
+function shell(){ready=true;$('#c').innerHTML=`<nav class="tabs np" id="nv">${TABS.map(([k,l])=>`<button data-tab="${k}">${l}<i class="dot"></i></button>`).join('')}</nav><div id="tp" style="margin-top:12px"></div><button class="btn np" data-act="so" style="margin-top:12px">Cerrar sesión</button>`;mostrar(tab)}
+function mostrar(t){if(!TABS.some(x=>x[0]===t))t='directo';tab=t;history.replaceState(null,'','#'+t);document.querySelectorAll('#nv button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$('#tp').innerHTML=R[t]();(W[t]||(()=>{}))();marcar()}
+function marcar(){document.querySelectorAll('#nv button').forEach(b=>b.classList.toggle('sc',!!S.sucio[b.dataset.tab]));const m=$('#sm');if(m&&S.sucio[tab])m.textContent='● Cambios sin guardar'}
+const suc=t=>{S.sucio[t]=1;marcar()},okm=(t='Guardado ✔')=>{S.sucio[tab]=0;marcar();const m=$('#sm');if(m)m.textContent=t},errm=()=>{const m=$('#sm');if(m)m.textContent='No se pudo guardar (¿reglas o sesión?)'};
+const m1=t=>{const e=$('#m1');if(e)e.textContent=t};
+async function upd(o,t){try{await update(ref(db,'config'),clean(o));okm(t)}catch(e){errm()}}
+/* ---------- pestañas ---------- */
+const R={},W={};
+R.directo=()=>`<section class="card"><h2 class="t">Estado del evento</h2><div id="rs"></div><div class="row" style="margin-top:8px"><button class="btn p" data-act="ini">Iniciar / reiniciar temporizador</button><button class="btn" data-act="pau" id="bp">Pausar</button><button class="btn" data-act="arc">Archivar resultado</button><button class="btn" data-act="nue">Nuevo evento</button></div><p id="m1" class="est"></p></section>
+<section class="card"><h2 class="t">Corregir vida y amenaza</h2><p class="est">Para revivir a un villano o ajustar su vida (o la amenaza de un plan) a mano.</p>${items().length?items().map(x=>`<div class="card row"><b style="flex:1;min-width:120px">${esc(x.nombre)}<br><small class="cur" data-id="${esc(x.id)}"></small></b><input type="number" min="0" max="${x.max}" data-aj="${esc(x.id)}" style="width:90px" placeholder="${x.t==='v'?'Vida':'Amenaza'}"><button class="btn" data-act="aj" data-id="${esc(x.id)}">Ajustar</button>${x.t==='v'?`<button class="btn" data-act="rev" data-id="${esc(x.id)}">Revivir al máximo</button>`:''}</div>`).join(''):'<p class="est">Aún no hay villanos ni planes guardados.</p>'}</section>
+<section class="card"><h2 class="t">Ranking en vivo</h2><div id="rk"></div></section>`;
+W.directo=()=>dirVals();
+function dirVals(){const rs=$('#rs');if(!rs)return;const E=estado(cfg,dn,st),Rl=reloj(cfg),rk=ranking(st,ms),hp=(cfg.planes||[]).length;
  const lab={espera:'Preparado',jugando:'En juego',pausa:'En pausa',derrota:'DERROTA',victoria:'VICTORIA'}[E.tipo];
- b.innerHTML=`<p><b>${lab}</b> · ${fmt(R.ms)}${E.tipo==='victoria'&&E.mesa?` · golpe final: mesa ${pad(E.mesa)}`:''}</p>`+(rk.length?rk.map((r,i)=>`<div class="card row"><b>${i+1}. Mesa ${pad(r.mesa)}</b><span class="num" style="margin-left:auto">${r.danio} daño · ${r.cura} cura · ${r.golpes} golpes</span><div class="hs" style="width:100%;justify-content:flex-start">${chips(r.heroes)}</div></div>`).join(''):'<p class="est">Aún no hay estadísticas.</p>');
- const bp=$('#bp');if(bp)bp.textContent=R.est==='pausa'?'Reanudar':'Pausar'}
-setInterval(res,1000);
-function alarmas(){const r=$('#al');if(!r)return;r.innerHTML=als.length?'':'<p class="est">Aún no hay alarmas.</p>';
- als.forEach((a,i)=>{const d=document.createElement('div');d.className='card row';d.innerHTML=`<label style="width:90px">Minutos<input type="number" min="1" value="${a.min}"></label><label style="flex:1;min-width:160px">Mensaje<input value="${esc(a.texto)}"></label><button class="btn">✕</button>`;
-  const[m,t,x]=d.querySelectorAll('input,button');m.oninput=()=>a.min=Math.max(1,+m.value||1);t.oninput=()=>a.texto=t.value;x.onclick=()=>{als.splice(i,1);alarmas()};r.appendChild(d)})}
+ rs.innerHTML=`<p><b>${lab}</b> · ${fmt(Rl.ms)}${E.tipo==='victoria'&&E.mesa?` · golpe final: mesa ${pad(E.mesa)}`:''}</p>`;
+ $('#rk').innerHTML=rk.length?rk.map((r,i)=>`<div class="card row"><b>${i+1}. Mesa ${pad(r.mesa)}</b><span class="num" style="margin-left:auto">${r.danio} daño · ${r.cura} cura · ${r.golpes} golpes${hp?` · amenaza −${r.amBaja}/+${r.amSube}`:''}</span><div class="hs" style="width:100%;justify-content:flex-start">${chips(r.heroes)}</div></div>`).join(''):'<p class="est">Aún no hay estadísticas.</p>';
+ document.querySelectorAll('.cur').forEach(s=>{const x=items().find(i=>i.id===s.dataset.id);if(x){const v=x.t==='v'?vida(cfg,dn,x):amenaza(dn,x);s.textContent=x.t==='v'?`${v} / ${x.max} PV${v<=0?' · derrotado':''}`:`Amenaza ${v} / ${x.max}`}});
+ const bp=$('#bp');if(bp)bp.textContent=Rl.est==='pausa'?'Reanudar':'Pausar'}
+setInterval(()=>{if(ready&&tab==='directo')dirVals()},1000);
+
+R.evento=()=>`<section class="card"><h2 class="t">Datos del evento</h2><label>Título<input id="ti" data-s="evento" value="${esc(cfg.titulo||'Marvel Champions')}"></label><div class="row" style="margin-top:8px"><label>Mesas<input id="me" data-s="evento" type="number" min="1" value="${cfg.mesas||8}"></label><label>Duración (min)<input id="du" data-s="evento" type="number" min="1" value="${cfg.duracion||135}"></label></div><div class="row" style="margin-top:8px"><button class="btn p" data-act="gev">Guardar</button><span class="est" id="sm"></span></div></section>
+<section class="card"><h2 class="t">Eventos guardados</h2><div class="row"><input id="en" placeholder="Nombre para guardar" style="flex:1" value="${esc(cfg.titulo||'')}"><button class="btn p" data-act="gu">Guardar el evento actual</button></div><div id="el" style="margin-top:8px"></div><p class="est">Se guardan título, mesas, duración, villanos, planes, fotos, alarmas, mensajes y colores (no la vida). Guarda antes los cambios.</p></section>`;
+W.evento=()=>lista();
 function lista(){const l=$('#el');if(!l)return;const k=Object.keys(evs).sort((a,b)=>(evs[b].guardado||0)-(evs[a].guardado||0));
- l.innerHTML=k.length?k.map(i=>`<div class="card row"><b style="flex:1">${esc(evs[i].nombre)}<br><small>${(evs[i].villanos||[]).length} villanos · ${evs[i].mesas} mesas · ${evs[i].duracion} min</small></b><button class="btn" data-c="${i}">Cargar</button><button class="btn" data-b="${i}">✕</button></div>`).join(''):'<p class="est">Aún no hay eventos guardados.</p>';
- l.onclick=async e=>{const c=e.target.dataset.c,b=e.target.dataset.b;
-  if(c&&confirm('Se cargará "'+evs[c].nombre+'" como evento activo; se borrarán la vida, las estadísticas y los héroes de las mesas. ¿Continuar?')){const v=evs[c];built=false;await reset();await set(ref(db,'config'),clean({titulo:v.titulo,mesas:v.mesas,duracion:v.duracion,villanos:v.villanos||[],alarmas:v.alarmas||[],mensajes:v.mensajes||null,tema:v.tema}))}
-  if(b&&confirm('¿Borrar "'+evs[b].nombre+'" de la lista?'))remove(ref(db,'eventos/'+b))}}
-function hist(){const l=$('#hs');if(!l)return;const k=Object.keys(his).sort((a,b)=>his[b].fecha-his[a].fecha);
- l.innerHTML=k.length?k.map(i=>{const h=his[i];return`<details class="card"><summary><b>${new Date(h.fecha).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'})}</b> · ${esc(h.titulo)} · ${esc((h.resultado||'').toUpperCase())}</summary>${(h.ranking||[]).map((r,j)=>`<p>${j+1}. Mesa ${pad(r.mesa)} — ${r.danio} daño, ${r.cura} cura, ${r.golpes} golpes${h.ultimoGolpe==r.mesa?' · golpe final':''}<br><small>${Object.values(r.heroes||{}).map(x=>esc(x.nombre)).join(', ')}</small></p>`).join('')||'<p class="est">Sin estadísticas</p>'}<button class="btn" data-del="${i}">Borrar</button></details>`}).join(''):'<p class="est">El historial está vacío.</p>';
- l.onclick=e=>{const i=e.target.dataset.del;if(i&&confirm('¿Borrar este registro?'))remove(ref(db,'historial/'+i))}}
+ l.innerHTML=k.length?k.map(i=>`<div class="card row"><b style="flex:1">${esc(evs[i].nombre)}<br><small>${(evs[i].villanos||[]).length} villanos · ${(evs[i].planes||[]).length} planes · ${evs[i].mesas} mesas · ${evs[i].duracion} min</small></b><button class="btn" data-act="lc" data-id="${i}">Cargar</button><button class="btn" data-act="lb" data-id="${i}">✕</button></div>`).join(''):'<p class="est">Aún no hay eventos guardados.</p>'}
+
+const foto=(k,i,img)=>`<div class="row" style="margin-top:6px">${img?`<img class="th" src="${img}">`:''}<label style="flex:1">Foto<input type="file" accept="image/*" data-img="${k}|${i}"></label></div>`;
+const filaV=(v,i)=>`<div class="card"><div class="row"><input data-b="vs|${i}|nombre" value="${esc(v.nombre)}" placeholder="Nombre" style="flex:1"><input data-b="vs|${i}|max" data-n="1" type="number" min="1" value="${v.max}" style="width:90px" title="Vida máxima"><button class="btn" data-act="del" data-k="vs" data-i="${i}">✕</button></div>${foto('vs',i,v.img)}</div>`;
+const filaP=(p,i)=>`<div class="card" style="border-color:#f59e0b"><div class="row"><input data-b="ps|${i}|nombre" value="${esc(p.nombre)}" placeholder="Nombre del plan" style="flex:1"><label style="width:84px">Inicial<input data-b="ps|${i}|ini" data-n="1" type="number" min="0" value="${p.ini??0}"></label><label style="width:84px">Máxima<input data-b="ps|${i}|max" data-n="1" type="number" min="1" value="${p.max}"></label><button class="btn" data-act="del" data-k="ps" data-i="${i}">✕</button></div>${foto('ps',i,p.img)}
+ <label style="margin-top:6px">Mensaje al llegar a 0 (opcional)<input data-b="ps|${i}|msgCero" value="${esc(p.msgCero||'')}"></label><label style="margin-top:6px">Mensaje al llegar al máximo (opcional)<input data-b="ps|${i}|msgMax" value="${esc(p.msgMax||'')}"></label></div>`;
+R.villanos=()=>`<section class="card"><h2 class="t">Villanos</h2>${S.vs.map(filaV).join('')||'<p class="est">Aún no hay villanos.</p>'}<button class="btn" data-act="av">+ Añadir villano</button></section>
+<section class="card" style="border-color:#f59e0b"><h2 class="t">Planes del villano</h2><p class="est">Funcionan como un villano más, pero con Amenaza en lugar de vida. No afectan a la victoria ni a la derrota.</p>${S.ps.map(filaP).join('')||'<p class="est">Aún no hay planes.</p>'}<button class="btn" data-act="ap">+ Añadir plan</button></section>
+<div class="row"><button class="btn p" data-act="gvil">Guardar</button><span class="est" id="sm"></span></div>`;
+
+R.heroes=()=>`<section class="card"><h2 class="t">Biblioteca de héroes</h2><p class="est">Sube la foto de cada héroe. Las mesas los eligen por nombre. Si falta alguno, añádelo aquí.</p><div class="row"><input id="hn" placeholder="Nuevo héroe" style="flex:1"><button class="btn" data-act="ha">Añadir</button></div><input id="hb" placeholder="Buscar héroe..." style="margin:8px 0"><div id="hl"></div></section>`;
+W.heroes=()=>her();
 function her(){const l=$('#hl');if(!l)return;const f=slug($('#hb').value||'');
  l.innerHTML=[...new Set([...HEROES,...Object.values(ext)])].sort((a,b)=>a.localeCompare(b,'es')).filter(n=>slug(n).includes(f)).map(n=>{const s=slug(n),im=himg[s];
- return`<div class="card row"><span class="hh" style="border:0;padding:0;font-size:1.6em">${im?`<img src="${im}">`:`<b>${esc(n[0])}</b>`}</span><b style="flex:1;min-width:110px">${esc(n)}</b><label style="width:150px"><input type="file" accept="image/*" data-h="${s}"></label>${im?`<button class="btn" data-q="${s}">Quitar foto</button>`:''}${ext[s]?`<button class="btn" data-r="${s}">✕</button>`:''}</div>`}).join('')}
-function filas(){const r=$('#vr');r.innerHTML='';vs.forEach((v,i)=>{const d=document.createElement('div');d.className='card';
- d.innerHTML=`<div class="row"><input value="${esc(v.nombre)}" style="flex:1" placeholder="Nombre"><input type="number" min="1" value="${v.max}" style="width:90px"><button class="btn">✕</button></div><div class="row" style="margin-top:6px">${v.img?`<img class="th" src="${v.img}">`:''}<label style="flex:1">Foto<input type="file" accept="image/*"></label></div>`;
- const[a,b,x]=d.querySelectorAll('input,button');a.oninput=()=>v.nombre=a.value;b.oninput=()=>v.max=Math.max(1,+b.value||1);x.onclick=()=>{vs.splice(i,1);filas()};
- d.querySelector('input[type=file]').onchange=e=>img(e.target.files[0],300,u=>{v.img=u;filas()});r.appendChild(d)})}
-function img(f,mx,cb){if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/webp',.78))};im.src=r.result};r.readAsDataURL(f)}
+ return`<div class="card row"><span class="hh" style="border:0;padding:0;font-size:1.6em">${im?`<img src="${im}">`:`<b>${esc(n[0])}</b>`}</span><b style="flex:1;min-width:110px">${esc(n)}</b><label style="width:150px"><input type="file" accept="image/*" data-h="${s}"></label>${im?`<button class="btn" data-act="hq" data-id="${s}">Quitar foto</button>`:''}${ext[s]?`<button class="btn" data-act="hr" data-id="${s}">✕</button>`:''}</div>`}).join('')}
+
+const filaA=(a,i)=>`<div class="card row"><label style="width:90px">Minutos<input type="number" min="1" data-b="als|${i}|min" data-n="1" value="${a.min}"></label><label style="flex:1;min-width:160px">Mensaje<input data-b="als|${i}|texto" value="${esc(a.texto)}"></label><button class="btn" data-act="del" data-k="als" data-i="${i}">✕</button></div>`;
+R.avisos=()=>`<section class="card"><h2 class="t">Villano derrotado</h2><label>Mensaje<input id="md" data-s="avisos" value="${esc(cfg.mensajes?.derrotado||MSG_DEF.derrotado)}"></label><p class="est">Escribe {nombre} donde quieras que salga el nombre del villano. Los planes tienen sus mensajes en la pestaña Villanos y planes.</p></section>
+<section class="card"><h2 class="t">Alarmas de tiempo</h2>${S.als.map(filaA).join('')||'<p class="est">Aún no hay alarmas.</p>'}<button class="btn" data-act="aa">+ Añadir alarma</button><p class="est">Cada alarma salta cuando queden esos minutos en el temporizador, en las mesas y en la pantalla del evento.</p></section>
+<div class="row"><button class="btn p" data-act="gal">Guardar</button><span class="est" id="sm"></span></div>`;
+
+const NOM={fondo:'Fondo',panel:'Panel',panel2:'Panel oscuro',acento:'Color principal',texto:'Texto',rojo:'Botón −',tinta:'Bordes'};
+R.apariencia=()=>`<section class="card"><h2 class="t">Temas del juego</h2><div class="row">${Object.keys(PRESETS).map(n=>`<button class="btn" data-act="pre" data-nm="${n}">${n}</button>`).join('')}</div></section>
+<section class="card"><h2 class="t">Colores</h2><div class="row">${Object.keys(NOM).map(k=>`<label>${NOM[k]}<input type="color" data-c="${k}" value="${S.tema[k]}"></label>`).join('')}</div><p class="est">Se aplican en directo en todos los móviles y en la pantalla del evento. Esta administración mantiene siempre sus colores.</p></section>
+<section class="card"><h2 class="t">Vista previa</h2><div class="pv" id="pv"><div class="cab"><div class="ab">Marvel Champions</div><h1 style="font-size:24px">Mesa 01</h1></div><div class="vg"><div class="v on"><div class="ph">R</div><b>Rhino</b><span class="num">80 PV</span></div><div class="v"><div class="ph">K</div><b>Klaw</b><span class="num">100 PV</span></div></div><div class="bt"><button class="mn">−</button><div class="num" style="font-size:28px">0</div><button class="ms">+</button></div></div></section>`;
+W.apariencia=()=>pv();
+const pv=()=>{const e=$('#pv');if(e)for(const[k,v]of Object.entries(S.tema))e.style.setProperty('--'+k,v)};
+const gtema=()=>{clearTimeout(tmr);tmr=setTimeout(()=>set(ref(db,'config/tema'),S.tema).catch(()=>{}),300)};
+
+R.mesas=()=>`<section class="card np"><h2 class="t">Entrar en una mesa</h2><p class="est">Abre una mesa para comprobar que todo funciona. Solo desde aquí se puede cambiar de mesa.</p><div class="gr">${Array.from({length:+cfg.mesas||8},(_,i)=>`<a class="btn" href="mesa.html?m=${i+1}&admin=1">M${i+1}</a>`).join('')}</div></section>
+<section class="card"><h2 class="t">Códigos QR</h2><div class="row np"><button class="btn p" data-act="qv">Ver / generar QR</button><button class="btn" data-act="qn">Regenerar todos</button><button class="btn" onclick="print()">Imprimir</button></div><div class="qg" id="qg" style="margin-top:10px"></div></section>
+<section class="card np"><h2 class="t">Historial</h2><div id="hs"></div></section>`;
+W.mesas=()=>hist();
+function hist(){const l=$('#hs');if(!l)return;const k=Object.keys(his).sort((a,b)=>his[b].fecha-his[a].fecha);
+ l.innerHTML=k.length?k.map(i=>{const h=his[i],rk=Object.values(h.ranking||{});return`<details class="card"><summary><b>${new Date(h.fecha).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'})}</b> · ${esc(h.titulo)} · ${esc((h.resultado||'').toUpperCase())}</summary>${rk.map((r,j)=>`<p>${j+1}. Mesa ${pad(r.mesa)} — ${r.danio} daño, ${r.cura} cura, ${r.golpes} golpes${(r.amSube||r.amBaja)?`, amenaza −${r.amBaja||0}/+${r.amSube||0}`:''}${h.ultimoGolpe==r.mesa?' · golpe final':''}<br><small>${Object.values(r.heroes||{}).map(x=>esc(x.nombre)).join(', ')}</small></p>`).join('')||'<p class="est">Sin estadísticas</p>'}<div class="row"><button class="btn p" data-act="hi" data-id="${i}" data-f="img">Imagen</button><button class="btn" data-act="hi" data-id="${i}" data-f="pdf">PDF</button><button class="btn" data-act="hd" data-id="${i}">Borrar</button></div></details>`}).join(''):'<p class="est">El historial está vacío.</p>'}
+/* ---------- acciones ---------- */
+function img(f,mx,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/webp',.78))};im.src=r.result};r.readAsDataURL(f)}
+async function reset(){await Promise.all(['danio','stats','mesas'].map(k=>remove(ref(db,k))));await update(ref(db,'config'),{endsAt:null,pausado:null,restante:null})}
+const snap=()=>{const E=estado(cfg,dn,st);return clean({fecha:Date.now(),titulo:cfg.titulo||'',resultado:E.tipo,ultimoGolpe:E.mesa||null,duracion:cfg.duracion||0,tema:cfg.tema||null,
+ villanos:(cfg.villanos||[]).map(v=>({nombre:v.nombre,max:v.max,hp:vida(cfg,dn,v),img:v.img||''})),planes:(cfg.planes||[]).map(p=>({nombre:p.nombre,max:p.max,valor:amenaza(dn,p),img:p.img||''})),ranking:ranking(st,ms)})};
+const archivar=()=>set(ref(db,'historial/h'+Date.now().toString(36)),snap());
+async function ajustar(id,val){const x=items().find(i=>i.id===id);if(!x||val===''||isNaN(+val))return;const T=Math.max(0,Math.min(x.max,Math.round(+val))),base=x.t==='v'?x.max:(+x.ini||0),otros=Object.keys(dn).filter(m=>m!=='_admin').reduce((s,m)=>s+(dn[m]?.[id]||0),0);
+ await set(ref(db,'danio/_admin/'+id),T-base-otros)}
 async function qrs(regen){const n=+cfg.mesas||8,cl=(await get(ref(db,'claves'))).val()||{},up={};
  for(let i=1;i<=n;i++)if(regen||!cl[i]){cl[i]=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');up[i]=cl[i]}
  if(Object.keys(up).length)await update(ref(db,'claves'),up);
  const g=$('#qg'),base=new URL('mesa.html',location.href).href;g.innerHTML='';
  for(let i=1;i<=n;i++){const d=document.createElement('div');d.className='card';d.innerHTML=`<b class="t">Mesa ${pad(i)}</b><div class="qr"></div>`;g.appendChild(d);new QRCode(d.querySelector('.qr'),{text:`${base}?m=${i}&k=${cl[i]}`,width:150,height:150})}}
+async function exportar(id,f){const h=his[id],m=await import('./informe.js?v=7'),V=o=>Object.values(o||{});
+ const c=await m.informe({...h,villanos:V(h.villanos),planes:V(h.planes),ranking:V(h.ranking).map(r=>({...r,heroes:V(r.heroes)}))}),n='estadisticas-'+slug(h.titulo||'evento')+'-'+new Date(h.fecha).toISOString().slice(0,10);
+ f==='pdf'?await m.pdf(c,n):await m.imagen(c,n)}
+document.addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.b){const[k,i,f]=t.dataset.b.split('|');S[k][i][f]=t.dataset.n?Math.max(0,+t.value||0):t.value;suc(tab)}
+ else if(t.dataset.s)suc(t.dataset.s);else if(t.id==='hb')her();else if(t.dataset.c){S.tema[t.dataset.c]=t.value;pv();gtema()}});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.img&&t.files[0]){const[k,i]=t.dataset.img.split('|');img(t.files[0],300,u=>{S[k][i].img=u;suc(tab);mostrar(tab)})}
+ else if(t.dataset.h&&t.files[0])img(t.files[0],200,u=>set(ref(db,'heroesImg/'+t.dataset.h),u))});
+document.addEventListener('click',async e=>{const tb=e.target.closest('[data-tab]');if(tb){mostrar(tb.dataset.tab);return}
+ const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,D=b.dataset;
+ try{
+ if(a==='so')signOut(auth);
+ else if(a==='ini'){await update(ref(db,'config'),{endsAt:ahora()+(cfg.duracion||135)*60000,pausado:null,restante:null});m1('Temporizador iniciado')}
+ else if(a==='pau'){const Rl=reloj(cfg);if(Rl.est==='pausa'){await update(ref(db,'config'),{pausado:null,restante:null,endsAt:ahora()+Rl.ms});m1('Evento reanudado')}else if(Rl.est==='jugando'){await update(ref(db,'config'),{pausado:true,restante:Rl.ms,endsAt:null});m1('Evento en pausa')}else m1('Inicia primero el temporizador')}
+ else if(a==='arc'){await archivar();m1('Archivado en el historial ✔')}
+ else if(a==='nue'){if(!confirm('Nuevo evento: la vida de los villanos y la amenaza vuelven al inicio y se borran las estadísticas y los héroes de las mesas. ¿Continuar?'))return;
+  if(ranking(st,ms).length&&confirm('Pulsa Aceptar para archivar antes el resultado en el historial, o Cancelar para continuar sin archivarlo.'))await archivar();await reset();m1('Nuevo evento listo')}
+ else if(a==='aj'){const i=document.querySelector(`[data-aj="${D.id}"]`);if(i.value==='')return alert('Escribe un valor.');await ajustar(D.id,i.value);i.value=''}
+ else if(a==='rev')await ajustar(D.id,items().find(x=>x.id===D.id).max);
+ else if(a==='gev')await upd({titulo:$('#ti').value,mesas:+$('#me').value||8,duracion:+$('#du').value||135});
+ else if(a==='gu'){const n=$('#en').value.trim();if(!n)return;await set(ref(db,'eventos/e'+Date.now().toString(36)),clean({nombre:n,titulo:cfg.titulo||'',mesas:cfg.mesas||8,duracion:cfg.duracion||135,villanos:cfg.villanos||[],planes:cfg.planes||[],alarmas:cfg.alarmas||[],mensajes:cfg.mensajes||null,tema:cfg.tema||S.tema,guardado:Date.now()}));$('#en').value=''}
+ else if(a==='lc'){const v=evs[D.id];if(!v||!confirm('Se cargará "'+v.nombre+'" como evento activo; se borrarán la vida, las estadísticas y los héroes de las mesas. ¿Continuar?'))return;
+  await reset();reinit=true;await set(ref(db,'config'),clean({titulo:v.titulo,mesas:v.mesas,duracion:v.duracion,villanos:v.villanos||[],planes:v.planes||[],alarmas:v.alarmas||[],mensajes:v.mensajes||null,tema:v.tema}))}
+ else if(a==='lb'){if(confirm('¿Borrar "'+evs[D.id].nombre+'" de la lista?'))remove(ref(db,'eventos/'+D.id))}
+ else if(a==='av'){S.vs.push({id:'v'+Date.now().toString(36),nombre:'Nuevo villano',max:100,img:''});suc(tab);mostrar(tab)}
+ else if(a==='ap'){S.ps.push({id:'p'+Date.now().toString(36),nombre:'Nuevo plan',ini:10,max:20,img:'',msgCero:'',msgMax:''});suc(tab);mostrar(tab)}
+ else if(a==='aa'){S.als.push({min:60,texto:'¡Daos prisa! Ya queda poco tiempo.'});suc(tab);mostrar(tab)}
+ else if(a==='del'){S[D.k].splice(+D.i,1);suc(tab);mostrar(tab)}
+ else if(a==='gvil')await upd({villanos:S.vs.filter(v=>v.nombre.trim()),planes:S.ps.filter(p=>p.nombre.trim()).map(p=>({...p,ini:Math.min(+p.ini||0,p.max)}))});
+ else if(a==='gal')await upd({alarmas:S.als.filter(x=>x.texto.trim()),mensajes:{derrotado:$('#md').value.trim()||MSG_DEF.derrotado}});
+ else if(a==='ha'){const n=$('#hn').value.trim();if(n){await set(ref(db,'heroesExtra/'+slug(n)),n);$('#hn').value=''}}
+ else if(a==='hq')remove(ref(db,'heroesImg/'+D.id));
+ else if(a==='hr'){if(confirm('¿Quitar este héroe de la lista?')){remove(ref(db,'heroesExtra/'+D.id));remove(ref(db,'heroesImg/'+D.id))}}
+ else if(a==='pre'){S.tema={...PRESETS[D.nm]};document.querySelectorAll('[data-c]').forEach(i=>i.value=S.tema[i.dataset.c]);pv();gtema()}
+ else if(a==='qv')await qrs(false);
+ else if(a==='qn'){if(confirm('Los QR antiguos dejarán de servir para nuevas conexiones. ¿Continuar?'))await qrs(true)}
+ else if(a==='hi'){b.disabled=true;try{await exportar(D.id,D.f)}finally{b.disabled=false}}
+ else if(a==='hd'){if(confirm('¿Borrar este registro?'))remove(ref(db,'historial/'+D.id))}
+ }catch(x){alert('No se pudo completar la acción. Comprueba que has publicado las reglas nuevas.')}});
 </script></body></html>

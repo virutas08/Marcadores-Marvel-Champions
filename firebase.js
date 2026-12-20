@@ -29,7 +29,9 @@ export const HEROES=["Spider-Man","Capitana Marvel","She-Hulk","Iron Man","Pante
 export const slug=n=>String(n||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 let off=0;
 export const ahora=()=>Date.now()+off;
-export const vida=(cfg,dn,v)=>{let s=0;for(const m in dn)s+=dn[m]?.[v.id]||0;return Math.max(0,Math.min(v.max,v.max+s))};
+export const suma=(dn,id)=>{let s=0;for(const m in dn)s+=dn[m]?.[id]||0;return s};
+export const vida=(cfg,dn,v)=>Math.max(0,Math.min(v.max,v.max+suma(dn,v.id)));
+export const amenaza=(dn,p)=>Math.max(0,Math.min(p.max,(+p.ini||0)+suma(dn,p.id)));
 export const fmt=ms=>{const s=Math.ceil(ms/1000);return[s/3600|0,s%3600/60|0,s%60].map(n=>String(n).padStart(2,"0")).join(":")};
 export function reloj(cfg){const d=(cfg?.duracion||135)*60000;
  if(cfg?.pausado)return{est:"pausa",ms:cfg.restante??d};
@@ -39,13 +41,16 @@ export function estado(cfg,dn,st){const V=cfg?.villanos||[],r=reloj(cfg);
  if(V.length&&V.every(v=>vida(cfg,dn,v)<=0)){let m=null,t=-1;for(const k in st||{}){const u=st[k]?.ult||0;if(u>t){t=u;m=k}}return{tipo:"victoria",mesa:m,ts:t,ms:r.ms}}
  return{tipo:r.est==="fin"?"derrota":r.est,ms:r.ms}}
 export function ranking(st,ms){const ks=new Set([...Object.keys(st||{}),...Object.keys(ms||{})]);
- return[...ks].map(m=>({mesa:m,danio:st?.[m]?.danio||0,cura:st?.[m]?.cura||0,golpes:st?.[m]?.golpes||0,heroes:Object.values(ms?.[m]?.heroes||{})})).filter(r=>r.golpes||r.heroes.length).sort((a,b)=>b.danio-a.danio||a.mesa-b.mesa)}
+ return[...ks].map(m=>({mesa:m,danio:st?.[m]?.danio||0,cura:st?.[m]?.cura||0,golpes:st?.[m]?.golpes||0,amSube:st?.[m]?.amSube||0,amBaja:st?.[m]?.amBaja||0,heroes:Object.values(ms?.[m]?.heroes||{})})).filter(r=>r.golpes||r.amSube||r.amBaja||r.heroes.length).sort((a,b)=>b.danio-a.danio||a.mesa-b.mesa)}
 export const MSG_DEF={derrotado:"El villano {nombre} ha sido derrotado. ¡Vamos héroes, ya falta menos para la victoria!"};
-export function vigilante(cb){let prev=null,fired=null;
- return(cfg,dn,st)=>{const V=cfg?.villanos||[];if(!V.length)return;
+export function vigilante(cb){let prev=null,fired=null,prevP=null;
+ return(cfg,dn,st)=>{const V=cfg?.villanos||[],P=cfg?.planes||[];if(!V.length&&!P.length)return;
   const E=estado(cfg,dn,st),dead=V.filter(v=>vida(cfg,dn,v)<=0);
   if(prev&&E.tipo!=="victoria")dead.filter(v=>!prev.has(v.id)).forEach(v=>cb({k:"villano",v}));
   prev=new Set(dead.map(v=>v.id));
+  const pe=new Map(P.map(p=>{const a=amenaza(dn,p);return[p.id,a<=0?"cero":a>=p.max?"max":null]}));
+  if(prevP)P.forEach(p=>{const n=pe.get(p.id),o=prevP.get(p.id);if(n&&n!==o){const t=n==="cero"?p.msgCero:p.msgMax;if(t&&t.trim())cb({k:"plan",p,t:n,txt:t})}});
+  prevP=pe;
   const R=reloj(cfg),tot=(cfg.duracion||135)*60000,al=(cfg.alarmas||[]).filter(a=>a&&+a.min>0&&a.min*60000<tot),first=!fired;fired=fired||new Set();
   al.forEach(a=>{const id=a.min+"|"+a.texto,past=(R.est==="jugando"||R.est==="pausa")&&R.ms<=a.min*60000;
    if(!past){fired.delete(id);return}
@@ -62,5 +67,6 @@ const cache={},pend=new Set();let cbk=()=>{};
 export const onImg=f=>{cbk=f};
 export const heroImg=id=>{if(!id)return"";if(id in cache)return cache[id];
  if(!pend.has(id)){pend.add(id);get(ref(db,"heroesImg/"+id)).then(s=>{cache[id]=s.val()||"";cbk()}).catch(()=>{cache[id]=""})}return""};
+export const precargar=async ids=>{await Promise.all(ids.map(async id=>{if(!id||id in cache)return;try{cache[id]=(await get(ref(db,"heroesImg/"+id))).val()||""}catch(e){cache[id]=""}}))};
 export const chips=l=>(l||[]).map(h=>{const im=heroImg(slug(h.nombre));
  return`<span class="hh">${im?`<img src="${im}" alt="">`:`<b>${esc((h.nombre||"?")[0])}</b>`}<span>${esc(h.nombre)}${h.aspecto?` <i style="color:${ASPECTOS[h.aspecto]||"inherit"};font-style:normal">●</i>`:""}</span></span>`}).join("");

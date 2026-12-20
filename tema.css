@@ -71,4 +71,14 @@ summary{cursor:pointer}
 .ov.ko img{max-height:48vh;max-width:80vw;object-fit:contain}
 .ov.alarm{background:radial-gradient(circle,#7a0c12,#1a0507 80%);animation:par 1s infinite alternate}
 @keyframes par{from{filter:brightness(1)}to{filter:brightness(1.35)}}
+.v.plan{border-color:#f59e0b}.v.plan b{color:#f59e0b}.v.plan .bar i{background:#f59e0b}
+.tag{display:inline-block;font:800 .65em Jost,Arial;letter-spacing:.1em;background:#f59e0b;color:#111;border-radius:6px;padding:1px 6px;margin-top:2px;font-style:normal}
+.rk .d small{display:block;font-size:.4em;color:var(--texto);opacity:.85;font-style:normal;font-weight:600}
+.ad{max-width:960px!important}
+.tabs{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--panel);padding:6px;border-radius:14px;border:2px solid var(--tinta)}
+.tabs button{flex:0 0 auto;border:0;background:transparent;color:var(--texto);font:700 14px "Exo 2",Arial;padding:9px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--rojo);color:#fff}.tabs .dot{display:none;color:#ffd24a;font-style:normal}.tabs .dot:after{content:" ●"}.tabs button.sc .dot{display:inline}
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}.gr a{text-align:center;text-decoration:none;padding:12px 0}
+.pv{border-radius:16px;padding:12px;background:var(--fondo);display:grid;gap:10px;border:2px dashed #555}
+.pv .vg{grid-template-columns:1fr 1fr}.pv .bt{margin:0}.pv .bt button{width:64px;height:64px;font-size:36px}
 @media print{body{background:#fff;color:#000}.np{display:none!important}.panel{box-shadow:none;border:0;background:#fff;max-width:none}.card{background:#fff;color:#000}}
