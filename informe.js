@@ -1,4 +1,4 @@
-import {heroImg,slug,precargar,ASPECTOS,DEF_TEMA} from './firebase.js?v=7';
+import {heroImg,slug,precargar,ASPECTOS,DEF_TEMA,durTxt} from './firebase.js?v=8';
 const W=1080,P=48;
 const cargar=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 const rr=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
@@ -21,8 +21,9 @@ export async function informe(d){
  t('ESTADÍSTICAS DEL EVENTO · '+new Date(d.fecha||Date.now()).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}).toUpperCase(),W/2,P+112,F(700,24),T.acento,'center',W-2*P-60);
  const win=d.resultado==='victoria',fin=win||d.resultado==='derrota';
  if(fin){rr(c,W/2-210,P+132,420,64,16);c.fillStyle=win?'#2a9d5c':T.rojo;c.fill();t(win?'¡VICTORIA!':'DERROTA',W/2,P+177,F(800,40),'#fff')}
- if(win&&d.ultimoGolpe)t('Golpe final: Mesa '+String(d.ultimoGolpe).padStart(2,'0'),W/2,P+228,F(700,26),T.texto);
- else if(d.resultado==='derrota')t('El mal ha ganado esta vez',W/2,P+228,F(700,26),T.texto);
+ const tt=fin&&d.usado!=null?durTxt(d.usado):'';
+ if(win&&(d.ultimoGolpe||tt))t([d.ultimoGolpe?'Golpe final: Mesa '+String(d.ultimoGolpe).padStart(2,'0'):'',tt?'Tiempo: '+tt:''].filter(Boolean).join(' · '),W/2,P+228,F(700,26),T.texto,'center',W-2*P-40);
+ else if(d.resultado==='derrota')t('El mal ha ganado esta vez'+(tt?' · Se agotó el tiempo: '+tt:''),W/2,P+228,F(700,26),T.texto,'center',W-2*P-40);
  let y=P+270;
  // Villanos y planes
  if(n){t('VILLANOS Y PLANES',P,y+28,F(800,28),T.acento,'left');y+=40;

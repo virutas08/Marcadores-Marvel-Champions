@@ -1,9 +1,9 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marvel Champions · Administración</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=7">
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=8">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head>
 <body><main class="panel ad" id="app"><header class="cab np"><div class="ab">Marvel Champions</div><h1>Administración</h1></header><div id="c"></div></main>
 <script type="module">
-import {auth,db,ref,onValue,set,get,update,remove,signInWithEmailAndPassword,onAuthStateChanged,signOut,PRESETS,DEF_TEMA,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,ahora,HEROES,MSG_DEF} from './firebase.js?v=7';
+import {auth,db,ref,onValue,set,get,update,remove,signInWithEmailAndPassword,onAuthStateChanged,signOut,PRESETS,DEF_TEMA,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,ahora,HEROES,MSG_DEF,tiempo,durTxt,serverTimestamp} from './firebase.js?v=8';
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0'),clean=o=>JSON.parse(JSON.stringify(o));
 const S={vs:[],ps:[],als:[],tema:{},sucio:{}};
 let cfg={},dn={},st={},ms={},evs={},his={},ext={},himg={},tab=(location.hash||'#directo').slice(1),ready=false,logged=false,loaded=false,reinit=false,started=false,U=[],tmr;
@@ -31,9 +31,9 @@ R.directo=()=>`<section class="card"><h2 class="t">Estado del evento</h2><div id
 <section class="card"><h2 class="t">Corregir vida y amenaza</h2><p class="est">Para revivir a un villano o ajustar su vida (o la amenaza de un plan) a mano.</p>${items().length?items().map(x=>`<div class="card row"><b style="flex:1;min-width:120px">${esc(x.nombre)}<br><small class="cur" data-id="${esc(x.id)}"></small></b><input type="number" min="0" max="${x.max}" data-aj="${esc(x.id)}" style="width:90px" placeholder="${x.t==='v'?'Vida':'Amenaza'}"><button class="btn" data-act="aj" data-id="${esc(x.id)}">Ajustar</button>${x.t==='v'?`<button class="btn" data-act="rev" data-id="${esc(x.id)}">Revivir al máximo</button>`:''}</div>`).join(''):'<p class="est">Aún no hay villanos ni planes guardados.</p>'}</section>
 <section class="card"><h2 class="t">Ranking en vivo</h2><div id="rk"></div></section>`;
 W.directo=()=>dirVals();
-function dirVals(){const rs=$('#rs');if(!rs)return;const E=estado(cfg,dn,st),Rl=reloj(cfg),rk=ranking(st,ms),hp=(cfg.planes||[]).length;
+function dirVals(){const rs=$('#rs');if(!rs)return;const E=estado(cfg,dn,st),Rl=reloj(cfg),T=tiempo(cfg,dn,st),rk=ranking(st,ms),hp=(cfg.planes||[]).length;
  const lab={espera:'Preparado',jugando:'En juego',pausa:'En pausa',derrota:'DERROTA',victoria:'VICTORIA'}[E.tipo];
- rs.innerHTML=`<p><b>${lab}</b> · ${fmt(Rl.ms)}${E.tipo==='victoria'&&E.mesa?` · golpe final: mesa ${pad(E.mesa)}`:''}</p>`;
+ rs.innerHTML=`<p><b>${lab}</b> · ${fmt(T.ms)}${T.est==='fin'&&T.usado!=null?` · tiempo empleado: ${durTxt(T.usado)}`:''}${E.tipo==='victoria'&&E.mesa?` · golpe final: mesa ${pad(E.mesa)}`:''}</p>`;
  $('#rk').innerHTML=rk.length?rk.map((r,i)=>`<div class="card row"><b>${i+1}. Mesa ${pad(r.mesa)}</b><span class="num" style="margin-left:auto">${r.danio} daño · ${r.cura} cura · ${r.golpes} golpes${hp?` · amenaza −${r.amBaja}/+${r.amSube}`:''}</span><div class="hs" style="width:100%;justify-content:flex-start">${chips(r.heroes)}</div></div>`).join(''):'<p class="est">Aún no hay estadísticas.</p>';
  document.querySelectorAll('.cur').forEach(s=>{const x=items().find(i=>i.id===s.dataset.id);if(x){const v=x.t==='v'?vida(cfg,dn,x):amenaza(dn,x);s.textContent=x.t==='v'?`${v} / ${x.max} PV${v<=0?' · derrotado':''}`:`Amenaza ${v} / ${x.max}`}});
  const bp=$('#bp');if(bp)bp.textContent=Rl.est==='pausa'?'Reanudar':'Pausar'}
@@ -77,21 +77,21 @@ R.mesas=()=>`<section class="card np"><h2 class="t">Entrar en una mesa</h2><p cl
 <section class="card np"><h2 class="t">Historial</h2><div id="hs"></div></section>`;
 W.mesas=()=>hist();
 function hist(){const l=$('#hs');if(!l)return;const k=Object.keys(his).sort((a,b)=>his[b].fecha-his[a].fecha);
- l.innerHTML=k.length?k.map(i=>{const h=his[i],rk=Object.values(h.ranking||{});return`<details class="card"><summary><b>${new Date(h.fecha).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'})}</b> · ${esc(h.titulo)} · ${esc((h.resultado||'').toUpperCase())}</summary>${rk.map((r,j)=>`<p>${j+1}. Mesa ${pad(r.mesa)} — ${r.danio} daño, ${r.cura} cura, ${r.golpes} golpes${(r.amSube||r.amBaja)?`, amenaza −${r.amBaja||0}/+${r.amSube||0}`:''}${h.ultimoGolpe==r.mesa?' · golpe final':''}<br><small>${Object.values(r.heroes||{}).map(x=>esc(x.nombre)).join(', ')}</small></p>`).join('')||'<p class="est">Sin estadísticas</p>'}<div class="row"><button class="btn p" data-act="hi" data-id="${i}" data-f="img">Imagen</button><button class="btn" data-act="hi" data-id="${i}" data-f="pdf">PDF</button><button class="btn" data-act="hd" data-id="${i}">Borrar</button></div></details>`}).join(''):'<p class="est">El historial está vacío.</p>'}
+ l.innerHTML=k.length?k.map(i=>{const h=his[i],rk=Object.values(h.ranking||{});return`<details class="card"><summary><b>${new Date(h.fecha).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'})}</b> · ${esc(h.titulo)} · ${esc((h.resultado||'').toUpperCase())}${h.usado!=null?' · '+durTxt(h.usado):''}</summary>${rk.map((r,j)=>`<p>${j+1}. Mesa ${pad(r.mesa)} — ${r.danio} daño, ${r.cura} cura, ${r.golpes} golpes${(r.amSube||r.amBaja)?`, amenaza −${r.amBaja||0}/+${r.amSube||0}`:''}${h.ultimoGolpe==r.mesa?' · golpe final':''}<br><small>${Object.values(r.heroes||{}).map(x=>esc(x.nombre)).join(', ')}</small></p>`).join('')||'<p class="est">Sin estadísticas</p>'}<div class="row"><button class="btn p" data-act="hi" data-id="${i}" data-f="img">Imagen</button><button class="btn" data-act="hi" data-id="${i}" data-f="pdf">PDF</button><button class="btn" data-act="hd" data-id="${i}">Borrar</button></div></details>`}).join(''):'<p class="est">El historial está vacío.</p>'}
 /* ---------- acciones ---------- */
 function img(f,mx,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/webp',.78))};im.src=r.result};r.readAsDataURL(f)}
 async function reset(){await Promise.all(['danio','stats','mesas'].map(k=>remove(ref(db,k))));await update(ref(db,'config'),{endsAt:null,pausado:null,restante:null})}
-const snap=()=>{const E=estado(cfg,dn,st);return clean({fecha:Date.now(),titulo:cfg.titulo||'',resultado:E.tipo,ultimoGolpe:E.mesa||null,duracion:cfg.duracion||0,tema:cfg.tema||null,
+const snap=()=>{const E=estado(cfg,dn,st);return clean({fecha:Date.now(),titulo:cfg.titulo||'',resultado:E.tipo,ultimoGolpe:E.mesa||null,duracion:cfg.duracion||0,usado:tiempo(cfg,dn,st).usado,tema:cfg.tema||null,
  villanos:(cfg.villanos||[]).map(v=>({nombre:v.nombre,max:v.max,hp:vida(cfg,dn,v),img:v.img||''})),planes:(cfg.planes||[]).map(p=>({nombre:p.nombre,max:p.max,valor:amenaza(dn,p),img:p.img||''})),ranking:ranking(st,ms)})};
 const archivar=()=>set(ref(db,'historial/h'+Date.now().toString(36)),snap());
 async function ajustar(id,val){const x=items().find(i=>i.id===id);if(!x||val===''||isNaN(+val))return;const T=Math.max(0,Math.min(x.max,Math.round(+val))),base=x.t==='v'?x.max:(+x.ini||0),otros=Object.keys(dn).filter(m=>m!=='_admin').reduce((s,m)=>s+(dn[m]?.[id]||0),0);
- await set(ref(db,'danio/_admin/'+id),T-base-otros)}
+ await set(ref(db,'danio/_admin/'+id),T-base-otros);await set(ref(db,'stats/_admin/ult'),serverTimestamp())}
 async function qrs(regen){const n=+cfg.mesas||8,cl=(await get(ref(db,'claves'))).val()||{},up={};
  for(let i=1;i<=n;i++)if(regen||!cl[i]){cl[i]=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');up[i]=cl[i]}
  if(Object.keys(up).length)await update(ref(db,'claves'),up);
  const g=$('#qg'),base=new URL('mesa.html',location.href).href;g.innerHTML='';
  for(let i=1;i<=n;i++){const d=document.createElement('div');d.className='card';d.innerHTML=`<b class="t">Mesa ${pad(i)}</b><div class="qr"></div>`;g.appendChild(d);new QRCode(d.querySelector('.qr'),{text:`${base}?m=${i}&k=${cl[i]}`,width:150,height:150})}}
-async function exportar(id,f){const h=his[id],m=await import('./informe.js?v=7'),V=o=>Object.values(o||{});
+async function exportar(id,f){const h=his[id],m=await import('./informe.js?v=8'),V=o=>Object.values(o||{});
  const c=await m.informe({...h,villanos:V(h.villanos),planes:V(h.planes),ranking:V(h.ranking).map(r=>({...r,heroes:V(r.heroes)}))}),n='estadisticas-'+slug(h.titulo||'evento')+'-'+new Date(h.fecha).toISOString().slice(0,10);
  f==='pdf'?await m.pdf(c,n):await m.imagen(c,n)}
 document.addEventListener('input',e=>{const t=e.target;

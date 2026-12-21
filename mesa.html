@@ -1,10 +1,10 @@
 <!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marvel Champions · Mesa</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=7"></head>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=8"></head>
 <body><main class="panel" id="app"></main>
 <script type="module">
-import {auth,db,ref,onValue,set,update,increment,serverTimestamp,signInAnonymously,aplicarTema,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,HEROES,ASPECTOS,MSG_DEF,vigilante,pitido,aviso} from './firebase.js?v=7';
+import {auth,db,ref,onValue,set,update,increment,serverTimestamp,signInAnonymously,aplicarTema,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,HEROES,ASPECTOS,MSG_DEF,vigilante,pitido,aviso,tiempo,durTxt} from './firebase.js?v=8';
 const q=new URLSearchParams(location.search),M=q.get('m'),K=q.get('k'),ADM=q.get('admin')==='1',app=document.getElementById('app');
-let cfg=null,dn={},st={},ms={},ext={},sel=null,delta=0,sendAt=0,sending=false,failed=false,pausa=false,msg='',warn='',ok=false,ed=null,ult='',listo={c:0,d:0},lib=null,inf=null;
+let cfg=null,dn={},st={},ms={},ext={},sel=null,delta=0,sendAt=0,sending=false,failed=false,pausa=false,plLock=false,msg='',warn='',ok=false,ed=null,ult='',listo={c:0,d:0},lib=null,inf=null;
 const clean=o=>JSON.parse(JSON.stringify(o)),mios=()=>Object.values(ms?.[M]?.heroes||{});
 const items=()=>[...(cfg?.villanos||[]).map(v=>({...v,t:'v'})),...(cfg?.planes||[]).map(p=>({...p,t:'p'}))];
 const valor=x=>x.t==='v'?vida(cfg,dn,x):amenaza(dn,x);
@@ -12,25 +12,27 @@ const vig=vigilante(ev=>{if(ev.k==='alarma'){aviso(`<div class="ab">⏰ ¡Alarma
  else if(ev.k==='plan')aviso(`${ev.p.img?`<img src="${ev.p.img}" alt="">`:''}<p style="margin:4px 0;font-weight:800">${esc(ev.txt)}</p>`,'',9000);
  else aviso(`${ev.v.img?`<img src="${ev.v.img}" alt="">`:''}<p style="margin:4px 0;font-weight:800">${esc((cfg?.mensajes?.derrotado||MSG_DEF.derrotado).replace('{nombre}',ev.v.nombre))}</p>`,'',9000)});
 const tick=()=>{if(listo.c&&listo.d)vig(cfg,dn,st)};
-const texto=()=>warn||(pausa?'Evento en pausa':failed?'No se pudo enviar. Reintenta.':sending?'Guardando...':delta?'Guardando en 2 segundos...':msg||'Sin cambios pendientes');
+const texto=()=>warn||(pausa?'Evento en pausa':plLock?'Este plan ya no se puede modificar':failed?'No se pudo enviar. Reintenta.':sending?'Guardando...':delta?'Guardando en 2 segundos...':msg||'Sin cambios pendientes');
 function cab(){return`${ADM?'<div class="ctl" style="padding:8px"><a class="btn" href="admin.html#mesas">← Panel de control</a> <span class="est">Modo administrador</span></div>':''}<header class="cab"><div class="ab">${esc(cfg?.titulo||'Marvel Champions')}</div><h1>MESA ${esc(String(M).padStart(2,'0'))}</h1></header>`}
-function tmr(){const R=reloj(cfg),l=R.est==='pausa'?'En pausa':R.est==='espera'?'Duración':'Tiempo restante';
- return`<div class="tmr"><span class="ab">${l}</span><span class="num ${R.est==='pausa'?'pausa':''}" id="tm">${fmt(R.ms)}</span></div>`}
-const datos=()=>{const E=estado(cfg,dn,st);return{titulo:cfg?.titulo,fecha:Date.now(),resultado:E.tipo,ultimoGolpe:E.mesa,tema:cfg?.tema,ranking:ranking(st,ms),
+function tmr(){const T=tiempo(cfg,dn,st),l=T.est==='pausa'?'En pausa':T.est==='espera'?'Duración':T.est==='fin'?'⏹ Terminado':'Tiempo restante';
+ return`<div class="tmr"><span class="ab">${l}</span><span class="num ${T.est==='pausa'?'pausa':''}" id="tm">${fmt(T.ms)}</span></div>`}
+const tl=()=>{const T=tiempo(cfg,dn,st);return T.usado!=null?`<p class="ab">Tiempo empleado: ${durTxt(T.usado)}</p>`:''};
+const datos=()=>{const E=estado(cfg,dn,st);return{titulo:cfg?.titulo,fecha:Date.now(),resultado:E.tipo,ultimoGolpe:E.mesa,usado:tiempo(cfg,dn,st).usado,tema:cfg?.tema,ranking:ranking(st,ms),
  villanos:(cfg?.villanos||[]).map(v=>({nombre:v.nombre,max:v.max,hp:vida(cfg,dn,v),img:v.img})),planes:(cfg?.planes||[]).map(p=>({nombre:p.nombre,max:p.max,valor:amenaza(dn,p),img:p.img}))}};
-const prep=()=>{if(inf)return;inf=import('./informe.js?v=7').then(m=>{lib=m;return m.informe(datos())}).catch(()=>{inf=null})};
+const prep=()=>{if(inf)return;inf=import('./informe.js?v=8').then(m=>{lib=m;return m.informe(datos())}).catch(()=>{inf=null})};
 const miStat=()=>{const r=ranking(st,ms),i=r.findIndex(x=>x.mesa==M),s=st?.[M]||{},hp=(cfg?.planes||[]).length;
  return`<p class="est">Vuestra mesa: ${s.danio||0} de daño · ${s.cura||0} de curación · ${s.golpes||0} golpes${hp?` · amenaza −${s.amBaja||0}/+${s.amSube||0}`:''}${i>=0?' · puesto '+(i+1):''}.</p>
  <div class="row" style="justify-content:center;margin-top:8px"><button class="btn p" data-ex="img">Descargar imagen</button><button class="btn" data-ex="pdf">Descargar PDF</button></div><p class="est" id="exm"></p>`};
 function draw(){if(!ok||ed)return;const E=estado(cfg,dn,st);ult=E.tipo;pausa=E.tipo==='pausa';const h=cab();
- if(E.tipo==='victoria'){prep();app.innerHTML=h+tmr()+`<div class="ctl win"><h1>¡Victoria!</h1><p>Los héroes han vencido al mal.</p>${E.mesa==M?'<p class="ab" style="color:var(--acento)">¡Vuestra mesa dio el golpe final!</p>':''}<p class="est">Mira la pantalla del evento.</p>${miStat()}</div>`;return}
- if(E.tipo==='derrota'){prep();app.innerHTML=h+tmr()+`<div class="ctl"><h1 style="font-size:30px">Se acabó el tiempo</h1><p>El mal ha ganado esta vez.</p><p class="est">Mira la pantalla del evento.</p>${miStat()}</div>`;return}
+ if(E.tipo==='victoria'){prep();app.innerHTML=h+tmr()+`<div class="ctl win"><h1>¡Victoria!</h1><p>Los héroes han vencido al mal.</p>${E.mesa==M?'<p class="ab" style="color:var(--acento)">¡Vuestra mesa dio el golpe final!</p>':''}${tl()}<p class="est">Mira la pantalla del evento.</p>${miStat()}</div>`;return}
+ if(E.tipo==='derrota'){prep();app.innerHTML=h+tmr()+`<div class="ctl"><h1 style="font-size:30px">Se acabó el tiempo</h1><p>El mal ha ganado esta vez.</p>${tl()}<p class="est">Mira la pantalla del evento.</p>${miStat()}</div>`;return}
  const hs=mios(),hb=`<div class="ctl"><div class="ab">Héroes de la mesa</div><div class="hs">${hs.length?chips(hs):'<span class="est">Aún no hay héroes</span>'}</div><button class="btn" data-e="1">${hs.length?'Editar héroes':'Registrar héroes'}</button></div>`;
  const L=items();if(!L.length){app.innerHTML=h+hb+tmr()+'<div class="ctl">El evento aún no está configurado</div>';return}
  if(!L.some(x=>x.id===sel))sel=L[0].id;
  const c=L.find(x=>x.id===sel),pl=c.t==='p',real=valor(c),shown=Math.max(0,Math.min(c.max,real+delta)),bl=sending||failed||pausa;
- const noMenos=bl||shown<=0,noMas=bl||shown>=c.max||(!pl&&real<=0&&delta>=0);
- app.innerHTML=h+hb+tmr()+`<h2 class="s">Selecciona el villano o el plan</h2><div class="vg">${L.map(x=>{const p=x.t==='p';return`<button class="v ${x.id===sel?'on':''} ${p?'plan':''}" data-v="${esc(x.id)}">${x.img?`<img src="${x.img}" alt="">`:`<div class="ph">${esc((x.nombre||'?')[0])}</div>`}<b>${esc(x.nombre)}</b><span class="num">${p?'Amenaza '+valor(x)+' / '+x.max:valor(x)+' PV'}</span>${p?'<br><i class="tag">PLAN</i>':''}</button>`}).join('')}</div>
+ const lk=pl&&(real<=0||real>=c.max);plLock=lk&&delta===0;
+ const noMenos=bl||shown<=0||(lk&&delta<=0),noMas=bl||shown>=c.max||(!pl&&real<=0&&delta>=0)||(lk&&delta>=0);
+ app.innerHTML=h+hb+tmr()+`<h2 class="s">Selecciona el villano o el plan</h2><div class="vg">${L.map(x=>{const p=x.t==='p';return`<button class="v ${x.id===sel?'on':''} ${p?'plan':''}" data-v="${esc(x.id)}">${x.img?`<img src="${x.img}" alt="">`:`<div class="ph">${esc((x.nombre||'?')[0])}</div>`}<b>${esc(x.nombre)}</b><span class="num">${p?'Amenaza '+valor(x)+' / '+x.max+((valor(x)<=0||valor(x)>=x.max)?' 🔒':''):valor(x)+' PV'}</span>${p?'<br><i class="tag">PLAN</i>':''}</button>`}).join('')}</div>
  <section class="ctl"><h2>${esc(c.nombre)}</h2><div class="ab">${pl?'Amenaza del plan':'Vida del villano'}</div><div class="big num">${shown} <small>/ ${c.max}${pl?'':' PV'}</small></div>
  <div class="bt"><button class="${pl?'ms':'mn'}" data-d="-1" ${noMenos?'disabled':''}>−</button><div><div class="num ${delta>0?(pl?'neg':'pos'):delta<0?(pl?'pos':'neg'):''}" style="font-size:34px">${delta>0?'+':''}${delta}</div><div class="ab" style="font-size:12px">Cambio</div></div><button class="${pl?'mn':'ms'}" data-d="1" ${noMas?'disabled':''}>+</button></div>
  <div class="msg">${esc(texto())}<div class="bar"><i id="pb"></i></div>${failed?'<button class="btn p" data-r="1" style="margin-top:8px">Reintentar envío</button>':''}</div></section>
@@ -59,7 +61,7 @@ app.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b|
 app.addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==undefined&&ed)(ed.l[i]??={}).nombre=e.target.value});
 app.addEventListener('change',e=>{const i=e.target.dataset.a;if(i!==undefined&&ed)(ed.l[i]??={}).aspecto=e.target.value});
 setInterval(()=>{if(!ok)return;tick();if(!ed&&estado(cfg,dn,st).tipo!==ult)draw();const on=delta&&!sending&&!failed&&!pausa;if(on&&Date.now()>=sendAt)enviar();
- const t=document.getElementById('tm');if(t)t.textContent=fmt(reloj(cfg).ms);const p=document.getElementById('pb');if(p)p.style.width=on?Math.max(0,(sendAt-Date.now())/20)+'%':'0%'},100);
+ const t=document.getElementById('tm');if(t)t.textContent=fmt(tiempo(cfg,dn,st).ms);const p=document.getElementById('pb');if(p)p.style.width=on?Math.max(0,(sendAt-Date.now())/20)+'%':'0%'},100);
 (async()=>{try{if(!/^\d{1,3}$/.test(M||''))throw 0;await auth.authStateReady();const u0=auth.currentUser;
  if(ADM&&u0&&!u0.isAnonymous)ok=true;
  else{if(!K)throw 0;const u=(await signInAnonymously(auth)).user;await set(ref(db,'sesiones/'+u.uid),{mesa:String(M),key:K});ok=true}}

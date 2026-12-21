@@ -38,8 +38,14 @@ export function reloj(cfg){const d=(cfg?.duracion||135)*60000;
  if(!cfg?.endsAt)return{est:"espera",ms:d};
  const ms=Math.max(0,cfg.endsAt-ahora());return{est:ms?"jugando":"fin",ms}}
 export function estado(cfg,dn,st){const V=cfg?.villanos||[],r=reloj(cfg);
- if(V.length&&V.every(v=>vida(cfg,dn,v)<=0)){let m=null,t=-1;for(const k in st||{}){const u=st[k]?.ult||0;if(u>t){t=u;m=k}}return{tipo:"victoria",mesa:m,ts:t,ms:r.ms}}
+ if(V.length&&V.every(v=>vida(cfg,dn,v)<=0)){let m=null,t=-1,tm=-1;for(const k in st||{}){const u=st[k]?.ult||0;if(u>t)t=u;if(k!=="_admin"&&u>tm){tm=u;m=k}}if(t>tm)m=null;return{tipo:"victoria",mesa:m,ts:t,ms:r.ms}}
  return{tipo:r.est==="fin"?"derrota":r.est,ms:r.ms}}
+export function tiempo(cfg,dn,st){const E=estado(cfg,dn,st),R=reloj(cfg),tot=(cfg?.duracion||135)*60000;
+ if(E.tipo==="victoria"){let ms=R.ms;if(R.est==="jugando"&&E.ts>0)ms=Math.max(0,Math.min(tot,cfg.endsAt-E.ts));
+  return{est:"fin",tipo:"victoria",ms,usado:(cfg?.endsAt||cfg?.pausado)?tot-ms:null}}
+ if(E.tipo==="derrota")return{est:"fin",tipo:"derrota",ms:0,usado:tot};
+ return{...R,tipo:E.tipo,usado:null}}
+export const durTxt=ms=>{const s=Math.round(ms/1000),h=s/3600|0,m=s%3600/60|0,x=String(s%60).padStart(2,"0");return h?`${h} h ${String(m).padStart(2,"0")} min ${x} s`:`${m} min ${x} s`};
 export function ranking(st,ms){const ks=new Set([...Object.keys(st||{}),...Object.keys(ms||{})]);
  return[...ks].map(m=>({mesa:m,danio:st?.[m]?.danio||0,cura:st?.[m]?.cura||0,golpes:st?.[m]?.golpes||0,amSube:st?.[m]?.amSube||0,amBaja:st?.[m]?.amBaja||0,heroes:Object.values(ms?.[m]?.heroes||{})})).filter(r=>r.golpes||r.amSube||r.amBaja||r.heroes.length).sort((a,b)=>b.danio-a.danio||a.mesa-b.mesa)}
 export const MSG_DEF={derrotado:"El villano {nombre} ha sido derrotado. ¡Vamos héroes, ya falta menos para la victoria!"};
@@ -52,7 +58,7 @@ export function vigilante(cb){let prev=null,fired=null,prevP=null;
   if(prevP)P.forEach(p=>{const n=pe.get(p.id),o=prevP.get(p.id);if(n&&n!==o){const t=n==="cero"?p.msgCero:p.msgMax;if(t&&t.trim())cb({k:"plan",p,t:n,txt:t})}});
   prevP=pe;
   const R=reloj(cfg),tot=(cfg.duracion||135)*60000,al=(cfg.alarmas||[]).filter(a=>a&&+a.min>0&&a.min*60000<tot),first=!fired;fired=fired||new Set();
-  al.forEach(a=>{const id=a.min+"|"+a.texto,past=(R.est==="jugando"||R.est==="pausa")&&R.ms<=a.min*60000;
+  al.forEach(a=>{if(E.tipo==="victoria")return;const id=a.min+"|"+a.texto,past=(R.est==="jugando"||R.est==="pausa")&&R.ms<=a.min*60000;
    if(!past){fired.delete(id);return}
    if(!fired.has(id)){fired.add(id);if(!first)cb({k:"alarma",a,ms:R.ms})}})}}
 // PURE-END
