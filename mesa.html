@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marvel Champions · Mesa</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=8"></head>
-<body><main class="panel" id="app"></main>
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=1.0.0"><link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=1.0.0"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.0.0"><meta name="theme-color" content="#ec1d24"><title>Marvel Champions · Mesa</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=1.0.0"></head>
+<body><main class="panel" id="app"><div class="splash"><img src="logo.webp?v=1.0.0" alt=""><p class="est">Conectando…</p></div></main><footer class="cr" id="cr"></footer>
 <script type="module">
-import {auth,db,ref,onValue,set,update,increment,serverTimestamp,signInAnonymously,aplicarTema,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,HEROES,ASPECTOS,MSG_DEF,vigilante,pitido,aviso,tiempo,durTxt} from './firebase.js?v=8';
+import {auth,db,ref,onValue,set,update,increment,serverTimestamp,signInAnonymously,aplicarTema,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,HEROES,ASPECTOS,MSG_DEF,vigilante,pitido,aviso,tiempo,durTxt,aplicarAdorno,SPLASH,VERSION} from './firebase.js?v=1.0.0';
 const q=new URLSearchParams(location.search),M=q.get('m'),K=q.get('k'),ADM=q.get('admin')==='1',app=document.getElementById('app');
 let cfg=null,dn={},st={},ms={},ext={},sel=null,delta=0,sendAt=0,sending=false,failed=false,pausa=false,plLock=false,msg='',warn='',ok=false,ed=null,ult='',listo={c:0,d:0},lib=null,inf=null;
 const clean=o=>JSON.parse(JSON.stringify(o)),mios=()=>Object.values(ms?.[M]?.heroes||{});
@@ -17,13 +17,13 @@ function cab(){return`${ADM?'<div class="ctl" style="padding:8px"><a class="btn"
 function tmr(){const T=tiempo(cfg,dn,st),l=T.est==='pausa'?'En pausa':T.est==='espera'?'Duración':T.est==='fin'?'⏹ Terminado':'Tiempo restante';
  return`<div class="tmr"><span class="ab">${l}</span><span class="num ${T.est==='pausa'?'pausa':''}" id="tm">${fmt(T.ms)}</span></div>`}
 const tl=()=>{const T=tiempo(cfg,dn,st);return T.usado!=null?`<p class="ab">Tiempo empleado: ${durTxt(T.usado)}</p>`:''};
-const datos=()=>{const E=estado(cfg,dn,st);return{titulo:cfg?.titulo,fecha:Date.now(),resultado:E.tipo,ultimoGolpe:E.mesa,usado:tiempo(cfg,dn,st).usado,tema:cfg?.tema,ranking:ranking(st,ms),
+const datos=()=>{const E=estado(cfg,dn,st);return{titulo:cfg?.titulo,fecha:Date.now(),resultado:E.tipo,ultimoGolpe:E.mesa,usado:tiempo(cfg,dn,st).usado,tema:cfg?.tema,adorno:cfg?.adorno,ranking:ranking(st,ms),
  villanos:(cfg?.villanos||[]).map(v=>({nombre:v.nombre,max:v.max,hp:vida(cfg,dn,v),img:v.img})),planes:(cfg?.planes||[]).map(p=>({nombre:p.nombre,max:p.max,valor:amenaza(dn,p),img:p.img}))}};
-const prep=()=>{if(inf)return;inf=import('./informe.js?v=8').then(m=>{lib=m;return m.informe(datos())}).catch(()=>{inf=null})};
+const prep=()=>{if(inf)return;inf=import('./informe.js?v=1.0.0').then(m=>{lib=m;return m.informe(datos())}).catch(()=>{inf=null})};
 const miStat=()=>{const r=ranking(st,ms),i=r.findIndex(x=>x.mesa==M),s=st?.[M]||{},hp=(cfg?.planes||[]).length;
  return`<p class="est">Vuestra mesa: ${s.danio||0} de daño · ${s.cura||0} de curación · ${s.golpes||0} golpes${hp?` · amenaza −${s.amBaja||0}/+${s.amSube||0}`:''}${i>=0?' · puesto '+(i+1):''}.</p>
  <div class="row" style="justify-content:center;margin-top:8px"><button class="btn p" data-ex="img">Descargar imagen</button><button class="btn" data-ex="pdf">Descargar PDF</button></div><p class="est" id="exm"></p>`};
-function draw(){if(!ok||ed)return;const E=estado(cfg,dn,st);ult=E.tipo;pausa=E.tipo==='pausa';const h=cab();
+function draw(){if(!ok||ed)return;if(!listo.c||!listo.d){app.innerHTML=SPLASH;return}const E=estado(cfg,dn,st);ult=E.tipo;pausa=E.tipo==='pausa';const h=cab();
  if(E.tipo==='victoria'){prep();app.innerHTML=h+tmr()+`<div class="ctl win"><h1>¡Victoria!</h1><p>Los héroes han vencido al mal.</p>${E.mesa==M?'<p class="ab" style="color:var(--acento)">¡Vuestra mesa dio el golpe final!</p>':''}${tl()}<p class="est">Mira la pantalla del evento.</p>${miStat()}</div>`;return}
  if(E.tipo==='derrota'){prep();app.innerHTML=h+tmr()+`<div class="ctl"><h1 style="font-size:30px">Se acabó el tiempo</h1><p>El mal ha ganado esta vez.</p>${tl()}<p class="est">Mira la pantalla del evento.</p>${miStat()}</div>`;return}
  const hs=mios(),hb=`<div class="ctl"><div class="ab">Héroes de la mesa</div><div class="hs">${hs.length?chips(hs):'<span class="est">Aún no hay héroes</span>'}</div><button class="btn" data-e="1">${hs.length?'Editar héroes':'Registrar héroes'}</button></div>`;
@@ -62,11 +62,12 @@ app.addEventListener('input',e=>{const i=e.target.dataset.i;if(i!==undefined&&ed
 app.addEventListener('change',e=>{const i=e.target.dataset.a;if(i!==undefined&&ed)(ed.l[i]??={}).aspecto=e.target.value});
 setInterval(()=>{if(!ok)return;tick();if(!ed&&estado(cfg,dn,st).tipo!==ult)draw();const on=delta&&!sending&&!failed&&!pausa;if(on&&Date.now()>=sendAt)enviar();
  const t=document.getElementById('tm');if(t)t.textContent=fmt(tiempo(cfg,dn,st).ms);const p=document.getElementById('pb');if(p)p.style.width=on?Math.max(0,(sendAt-Date.now())/20)+'%':'0%'},100);
+document.getElementById('cr').innerHTML='<img src="logo.webp?v=1.0.0" alt="">Creada por Virutas · v'+VERSION;
 (async()=>{try{if(!/^\d{1,3}$/.test(M||''))throw 0;await auth.authStateReady();const u0=auth.currentUser;
  if(ADM&&u0&&!u0.isAnonymous)ok=true;
  else{if(!K)throw 0;const u=(await signInAnonymously(auth)).user;await set(ref(db,'sesiones/'+u.uid),{mesa:String(M),key:K});ok=true}}
  catch(e){app.innerHTML='<header class="cab"><h1>QR no válido</h1></header><div class="ctl">Escanea de nuevo el código QR de tu mesa.</div>';return}
- onValue(ref(db,'config'),s=>{cfg=s.val();if(cfg?.tema)aplicarTema(cfg.tema);listo.c=1;tick();draw()});
+ onValue(ref(db,'config'),s=>{cfg=s.val();if(cfg?.tema)aplicarTema(cfg.tema);aplicarAdorno(cfg?.adorno);listo.c=1;tick();draw()});
  onValue(ref(db,'danio'),s=>{dn=s.val()||{};listo.d=1;tick();draw()});onValue(ref(db,'stats'),s=>{st=s.val()||{};draw()});
  onValue(ref(db,'mesas'),s=>{ms=s.val()||{};draw()});onValue(ref(db,'heroesExtra'),s=>{ext=s.val()||{}});onImg(draw)})();
 </script></body></html>

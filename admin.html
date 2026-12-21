@@ -1,12 +1,13 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marvel Champions · Administración</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=8">
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=1.0.0"><link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=1.0.0"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.0.0"><meta name="theme-color" content="#ec1d24"><title>Marvel Champions · Administración</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=1.0.0">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head>
-<body><main class="panel ad" id="app"><header class="cab np"><div class="ab">Marvel Champions</div><h1>Administración</h1></header><div id="c"></div></main>
+<body><main class="panel ad" id="app"><header class="cab np"><div class="ab">Marvel Champions · v<span id="ver"></span></div><h1>Administración</h1></header><div id="c"><div class="splash"><img src="logo.webp?v=1.0.0" alt=""><p class="est">Conectando…</p></div></div></main><footer class="cr" id="cr"></footer>
 <script type="module">
-import {auth,db,ref,onValue,set,get,update,remove,signInWithEmailAndPassword,onAuthStateChanged,signOut,PRESETS,DEF_TEMA,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,ahora,HEROES,MSG_DEF,tiempo,durTxt,serverTimestamp} from './firebase.js?v=8';
+import {auth,db,ref,onValue,set,get,update,remove,signInWithEmailAndPassword,onAuthStateChanged,signOut,PRESETS,DEF_TEMA,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,ahora,HEROES,MSG_DEF,tiempo,durTxt,serverTimestamp,VERSION,FESTIVOS,ADORNOS} from './firebase.js?v=1.0.0';
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0'),clean=o=>JSON.parse(JSON.stringify(o));
-const S={vs:[],ps:[],als:[],tema:{},sucio:{}};
-let cfg={},dn={},st={},ms={},evs={},his={},ext={},himg={},tab=(location.hash||'#directo').slice(1),ready=false,logged=false,loaded=false,reinit=false,started=false,U=[],tmr;
+const S={vs:[],ps:[],als:[],tema:{},adorno:'',sucio:{}};
+$('#ver').textContent=VERSION;$('#cr').innerHTML='<img src="logo.webp?v=1.0.0" alt="">Creada por Virutas · v'+VERSION;
+let cfg={},dn={},st={},ms={},evs={},tms={},his={},ext={},himg={},tab=(location.hash||'#directo').slice(1),ready=false,logged=false,loaded=false,reinit=false,started=false,U=[],tmr;
 const TABS=[['directo','🔴 En directo'],['evento','⚙ Evento'],['villanos','👾 Villanos y planes'],['heroes','🦸 Héroes'],['avisos','🔔 Avisos'],['apariencia','🎨 Apariencia'],['mesas','📱 Mesas']];
 const items=()=>[...(cfg.villanos||[]).map(v=>({...v,t:'v'})),...(cfg.planes||[]).map(p=>({...p,t:'p'}))];
 /* ---------- acceso ---------- */
@@ -16,9 +17,9 @@ onAuthStateChanged(auth,u=>{if(u&&!u.isAnonymous){logged=true;start();if(loaded)
 function start(){if(started)return;started=true;const O=(p,f)=>U.push(onValue(ref(db,p),s=>f(s.val()),()=>{})),a=(t,f)=>()=>{if(ready&&tab===t)f()};
  O('config',v=>{cfg=v||{};loaded=true;if(!logged)return;if(!ready||reinit){reinit=false;init();shell()}else a('directo',dirVals)()});
  O('danio',v=>{dn=v||{};a('directo',dirVals)()});O('stats',v=>{st=v||{};a('directo',dirVals)()});O('mesas',v=>{ms=v||{};a('directo',dirVals)()});
- O('eventos',v=>{evs=v||{};a('evento',lista)()});O('historial',v=>{his=v||{};a('mesas',hist)()});
+ O('eventos',v=>{evs=v||{};a('evento',lista)()});O('temas',v=>{tms=v||{};a('apariencia',temasL)()});O('historial',v=>{his=v||{};a('mesas',hist)()});
  O('heroesExtra',v=>{ext=v||{};a('heroes',her)()});O('heroesImg',v=>{himg=v||{};a('heroes',her)()});onImg(a('directo',dirVals))}
-function init(){S.vs=(cfg.villanos||[]).map(x=>({...x}));S.ps=(cfg.planes||[]).map(x=>({...x}));S.als=(cfg.alarmas||[]).map(x=>({...x}));S.tema={...DEF_TEMA,...cfg.tema};S.sucio={}}
+function init(){S.vs=(cfg.villanos||[]).map(x=>({...x}));S.ps=(cfg.planes||[]).map(x=>({...x}));S.als=(cfg.alarmas||[]).map(x=>({...x}));S.tema={...DEF_TEMA,...cfg.tema};S.adorno=cfg.adorno||'';S.sucio={}}
 function shell(){ready=true;$('#c').innerHTML=`<nav class="tabs np" id="nv">${TABS.map(([k,l])=>`<button data-tab="${k}">${l}<i class="dot"></i></button>`).join('')}</nav><div id="tp" style="margin-top:12px"></div><button class="btn np" data-act="so" style="margin-top:12px">Cerrar sesión</button>`;mostrar(tab)}
 function mostrar(t){if(!TABS.some(x=>x[0]===t))t='directo';tab=t;history.replaceState(null,'','#'+t);document.querySelectorAll('#nv button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$('#tp').innerHTML=R[t]();(W[t]||(()=>{}))();marcar()}
 function marcar(){document.querySelectorAll('#nv button').forEach(b=>b.classList.toggle('sc',!!S.sucio[b.dataset.tab]));const m=$('#sm');if(m&&S.sucio[tab])m.textContent='● Cambios sin guardar'}
@@ -65,12 +66,19 @@ R.avisos=()=>`<section class="card"><h2 class="t">Villano derrotado</h2><label>M
 <div class="row"><button class="btn p" data-act="gal">Guardar</button><span class="est" id="sm"></span></div>`;
 
 const NOM={fondo:'Fondo',panel:'Panel',panel2:'Panel oscuro',acento:'Color principal',texto:'Texto',rojo:'Botón −',tinta:'Bordes'};
-R.apariencia=()=>`<section class="card"><h2 class="t">Temas del juego</h2><div class="row">${Object.keys(PRESETS).map(n=>`<button class="btn" data-act="pre" data-nm="${n}">${n}</button>`).join('')}</div></section>
+R.apariencia=()=>`<section class="card"><h2 class="t">Festividades</h2><p class="est">Colores y adornos (copos, calabazas, confeti…) para cada fiesta.</p><div class="row">${Object.entries(FESTIVOS).map(([n,f])=>`<button class="btn" data-act="fes" data-nm="${n}">${ADORNOS[f.adorno].e[0]} ${n}</button>`).join('')}</div></section>
+<section class="card"><h2 class="t">Temas del juego</h2><div class="row">${Object.keys(PRESETS).map(n=>`<button class="btn" data-act="pre" data-nm="${n}">${n}</button>`).join('')}</div></section>
+<section class="card"><h2 class="t">Mis temas</h2><div id="tl"></div><div class="row" style="margin-top:8px"><input id="tn" placeholder="Nombre del tema" style="flex:1"><button class="btn p" data-act="gt">Guardar tema actual</button></div><p class="est">Guarda los colores y el adorno actuales para reutilizarlos en futuros eventos.</p></section>
+<section class="card"><h2 class="t">Adorno</h2><select id="ad"><option value="">Sin adornos</option>${Object.entries(ADORNOS).map(([k,x])=>`<option value="${k}" ${S.adorno===k?'selected':''}>${x.nombre}</option>`).join('')}</select></section>
 <section class="card"><h2 class="t">Colores</h2><div class="row">${Object.keys(NOM).map(k=>`<label>${NOM[k]}<input type="color" data-c="${k}" value="${S.tema[k]}"></label>`).join('')}</div><p class="est">Se aplican en directo en todos los móviles y en la pantalla del evento. Esta administración mantiene siempre sus colores.</p></section>
-<section class="card"><h2 class="t">Vista previa</h2><div class="pv" id="pv"><div class="cab"><div class="ab">Marvel Champions</div><h1 style="font-size:24px">Mesa 01</h1></div><div class="vg"><div class="v on"><div class="ph">R</div><b>Rhino</b><span class="num">80 PV</span></div><div class="v"><div class="ph">K</div><b>Klaw</b><span class="num">100 PV</span></div></div><div class="bt"><button class="mn">−</button><div class="num" style="font-size:28px">0</div><button class="ms">+</button></div></div></section>`;
-W.apariencia=()=>pv();
-const pv=()=>{const e=$('#pv');if(e)for(const[k,v]of Object.entries(S.tema))e.style.setProperty('--'+k,v)};
-const gtema=()=>{clearTimeout(tmr);tmr=setTimeout(()=>set(ref(db,'config/tema'),S.tema).catch(()=>{}),300)};
+<section class="card"><h2 class="t">Vista previa</h2><div class="pv" id="pv"><div class="cab"><div class="ab">Marvel Champions</div><h1 style="font-size:24px">Mesa 01</h1></div><div class="vg"><div class="v on"><div class="ph">R</div><b>Rhino</b><span class="num">80 PV</span></div><div class="v"><div class="ph">K</div><b>Klaw</b><span class="num">100 PV</span></div></div><div class="bt"><button class="mn">−</button><div class="num" style="font-size:28px">0</div><button class="ms">+</button></div><div class="est" id="pvad"></div></div></section>`;
+W.apariencia=()=>{pv();temasL()};
+const pv=()=>{const e=$('#pv');if(!e)return;for(const[k,v]of Object.entries(S.tema))e.style.setProperty('--'+k,v);const x=ADORNOS[S.adorno];
+ e.style.setProperty('--ad-i',x?`"${x.e[0]}"`:'""');e.style.setProperty('--ad-d',x?`"${x.e[1]||x.e[0]}"`:'""');const p=$('#pvad');if(p)p.textContent=x?x.p.join('  '):'Sin adornos'};
+const gtema=()=>{clearTimeout(tmr);tmr=setTimeout(()=>update(ref(db,'config'),clean({tema:S.tema,adorno:S.adorno||null})).catch(()=>{}),300)};
+function aplica(c,ad){S.tema={...DEF_TEMA,...c};S.adorno=ad||'';document.querySelectorAll('[data-c]').forEach(i=>i.value=S.tema[i.dataset.c]);const sl=$('#ad');if(sl)sl.value=S.adorno;pv();gtema()}
+function temasL(){const l=$('#tl');if(!l)return;const k=Object.keys(tms).sort((a,b)=>(tms[b].guardado||0)-(tms[a].guardado||0));
+ l.innerHTML=k.length?k.map(i=>{const x=tms[i],c=x.colores||{};return`<div class="card row"><span style="display:flex;gap:3px">${['fondo','panel','acento','texto'].map(n=>`<i style="width:18px;height:18px;border-radius:50%;background:${esc(c[n]||'#000')};border:1px solid #fff5;display:inline-block"></i>`).join('')}</span><b style="flex:1;min-width:100px">${esc(x.nombre)}${x.adorno&&ADORNOS[x.adorno]?' '+ADORNOS[x.adorno].e[0]:''}</b><button class="btn" data-act="at" data-id="${i}">Aplicar</button><button class="btn" data-act="bt" data-id="${i}">✕</button></div>`}).join(''):'<p class="est">Aún no has guardado ningún tema.</p>'}
 
 R.mesas=()=>`<section class="card np"><h2 class="t">Entrar en una mesa</h2><p class="est">Abre una mesa para comprobar que todo funciona. Solo desde aquí se puede cambiar de mesa.</p><div class="gr">${Array.from({length:+cfg.mesas||8},(_,i)=>`<a class="btn" href="mesa.html?m=${i+1}&admin=1">M${i+1}</a>`).join('')}</div></section>
 <section class="card"><h2 class="t">Códigos QR</h2><div class="row np"><button class="btn p" data-act="qv">Ver / generar QR</button><button class="btn" data-act="qn">Regenerar todos</button><button class="btn" onclick="print()">Imprimir</button></div><div class="qg" id="qg" style="margin-top:10px"></div></section>
@@ -81,7 +89,7 @@ function hist(){const l=$('#hs');if(!l)return;const k=Object.keys(his).sort((a,b
 /* ---------- acciones ---------- */
 function img(f,mx,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/webp',.78))};im.src=r.result};r.readAsDataURL(f)}
 async function reset(){await Promise.all(['danio','stats','mesas'].map(k=>remove(ref(db,k))));await update(ref(db,'config'),{endsAt:null,pausado:null,restante:null})}
-const snap=()=>{const E=estado(cfg,dn,st);return clean({fecha:Date.now(),titulo:cfg.titulo||'',resultado:E.tipo,ultimoGolpe:E.mesa||null,duracion:cfg.duracion||0,usado:tiempo(cfg,dn,st).usado,tema:cfg.tema||null,
+const snap=()=>{const E=estado(cfg,dn,st);return clean({fecha:Date.now(),titulo:cfg.titulo||'',resultado:E.tipo,ultimoGolpe:E.mesa||null,duracion:cfg.duracion||0,usado:tiempo(cfg,dn,st).usado,tema:cfg.tema||null,adorno:cfg.adorno||null,
  villanos:(cfg.villanos||[]).map(v=>({nombre:v.nombre,max:v.max,hp:vida(cfg,dn,v),img:v.img||''})),planes:(cfg.planes||[]).map(p=>({nombre:p.nombre,max:p.max,valor:amenaza(dn,p),img:p.img||''})),ranking:ranking(st,ms)})};
 const archivar=()=>set(ref(db,'historial/h'+Date.now().toString(36)),snap());
 async function ajustar(id,val){const x=items().find(i=>i.id===id);if(!x||val===''||isNaN(+val))return;const T=Math.max(0,Math.min(x.max,Math.round(+val))),base=x.t==='v'?x.max:(+x.ini||0),otros=Object.keys(dn).filter(m=>m!=='_admin').reduce((s,m)=>s+(dn[m]?.[id]||0),0);
@@ -91,13 +99,13 @@ async function qrs(regen){const n=+cfg.mesas||8,cl=(await get(ref(db,'claves')))
  if(Object.keys(up).length)await update(ref(db,'claves'),up);
  const g=$('#qg'),base=new URL('mesa.html',location.href).href;g.innerHTML='';
  for(let i=1;i<=n;i++){const d=document.createElement('div');d.className='card';d.innerHTML=`<b class="t">Mesa ${pad(i)}</b><div class="qr"></div>`;g.appendChild(d);new QRCode(d.querySelector('.qr'),{text:`${base}?m=${i}&k=${cl[i]}`,width:150,height:150})}}
-async function exportar(id,f){const h=his[id],m=await import('./informe.js?v=8'),V=o=>Object.values(o||{});
+async function exportar(id,f){const h=his[id],m=await import('./informe.js?v=1.0.0'),V=o=>Object.values(o||{});
  const c=await m.informe({...h,villanos:V(h.villanos),planes:V(h.planes),ranking:V(h.ranking).map(r=>({...r,heroes:V(r.heroes)}))}),n='estadisticas-'+slug(h.titulo||'evento')+'-'+new Date(h.fecha).toISOString().slice(0,10);
  f==='pdf'?await m.pdf(c,n):await m.imagen(c,n)}
 document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.b){const[k,i,f]=t.dataset.b.split('|');S[k][i][f]=t.dataset.n?Math.max(0,+t.value||0):t.value;suc(tab)}
  else if(t.dataset.s)suc(t.dataset.s);else if(t.id==='hb')her();else if(t.dataset.c){S.tema[t.dataset.c]=t.value;pv();gtema()}});
-document.addEventListener('change',e=>{const t=e.target;
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='ad'){S.adorno=t.value;pv();gtema();return}
  if(t.dataset.img&&t.files[0]){const[k,i]=t.dataset.img.split('|');img(t.files[0],300,u=>{S[k][i].img=u;suc(tab);mostrar(tab)})}
  else if(t.dataset.h&&t.files[0])img(t.files[0],200,u=>set(ref(db,'heroesImg/'+t.dataset.h),u))});
 document.addEventListener('click',async e=>{const tb=e.target.closest('[data-tab]');if(tb){mostrar(tb.dataset.tab);return}
@@ -112,9 +120,9 @@ document.addEventListener('click',async e=>{const tb=e.target.closest('[data-tab
  else if(a==='aj'){const i=document.querySelector(`[data-aj="${D.id}"]`);if(i.value==='')return alert('Escribe un valor.');await ajustar(D.id,i.value);i.value=''}
  else if(a==='rev')await ajustar(D.id,items().find(x=>x.id===D.id).max);
  else if(a==='gev')await upd({titulo:$('#ti').value,mesas:+$('#me').value||8,duracion:+$('#du').value||135});
- else if(a==='gu'){const n=$('#en').value.trim();if(!n)return;await set(ref(db,'eventos/e'+Date.now().toString(36)),clean({nombre:n,titulo:cfg.titulo||'',mesas:cfg.mesas||8,duracion:cfg.duracion||135,villanos:cfg.villanos||[],planes:cfg.planes||[],alarmas:cfg.alarmas||[],mensajes:cfg.mensajes||null,tema:cfg.tema||S.tema,guardado:Date.now()}));$('#en').value=''}
+ else if(a==='gu'){const n=$('#en').value.trim();if(!n)return;await set(ref(db,'eventos/e'+Date.now().toString(36)),clean({nombre:n,titulo:cfg.titulo||'',mesas:cfg.mesas||8,duracion:cfg.duracion||135,villanos:cfg.villanos||[],planes:cfg.planes||[],alarmas:cfg.alarmas||[],mensajes:cfg.mensajes||null,tema:cfg.tema||S.tema,adorno:cfg.adorno||null,guardado:Date.now()}));$('#en').value=''}
  else if(a==='lc'){const v=evs[D.id];if(!v||!confirm('Se cargará "'+v.nombre+'" como evento activo; se borrarán la vida, las estadísticas y los héroes de las mesas. ¿Continuar?'))return;
-  await reset();reinit=true;await set(ref(db,'config'),clean({titulo:v.titulo,mesas:v.mesas,duracion:v.duracion,villanos:v.villanos||[],planes:v.planes||[],alarmas:v.alarmas||[],mensajes:v.mensajes||null,tema:v.tema}))}
+  await reset();reinit=true;await set(ref(db,'config'),clean({titulo:v.titulo,mesas:v.mesas,duracion:v.duracion,villanos:v.villanos||[],planes:v.planes||[],alarmas:v.alarmas||[],mensajes:v.mensajes||null,tema:v.tema,adorno:v.adorno||null}))}
  else if(a==='lb'){if(confirm('¿Borrar "'+evs[D.id].nombre+'" de la lista?'))remove(ref(db,'eventos/'+D.id))}
  else if(a==='av'){S.vs.push({id:'v'+Date.now().toString(36),nombre:'Nuevo villano',max:100,img:''});suc(tab);mostrar(tab)}
  else if(a==='ap'){S.ps.push({id:'p'+Date.now().toString(36),nombre:'Nuevo plan',ini:10,max:20,img:'',msgCero:'',msgMax:''});suc(tab);mostrar(tab)}
@@ -125,7 +133,11 @@ document.addEventListener('click',async e=>{const tb=e.target.closest('[data-tab
  else if(a==='ha'){const n=$('#hn').value.trim();if(n){await set(ref(db,'heroesExtra/'+slug(n)),n);$('#hn').value=''}}
  else if(a==='hq')remove(ref(db,'heroesImg/'+D.id));
  else if(a==='hr'){if(confirm('¿Quitar este héroe de la lista?')){remove(ref(db,'heroesExtra/'+D.id));remove(ref(db,'heroesImg/'+D.id))}}
- else if(a==='pre'){S.tema={...PRESETS[D.nm]};document.querySelectorAll('[data-c]').forEach(i=>i.value=S.tema[i.dataset.c]);pv();gtema()}
+ else if(a==='fes')aplica(FESTIVOS[D.nm].colores,FESTIVOS[D.nm].adorno);
+ else if(a==='pre')aplica(PRESETS[D.nm],'');
+ else if(a==='at'){const x=tms[D.id];if(x)aplica(x.colores,x.adorno)}
+ else if(a==='gt'){const n=$('#tn').value.trim();if(!n)return alert('Escribe un nombre para el tema.');await set(ref(db,'temas/t'+Date.now().toString(36)),clean({nombre:n,colores:S.tema,adorno:S.adorno||null,guardado:Date.now()}));$('#tn').value=''}
+ else if(a==='bt'){if(confirm('¿Borrar el tema "'+tms[D.id].nombre+'"?'))remove(ref(db,'temas/'+D.id))}
  else if(a==='qv')await qrs(false);
  else if(a==='qn'){if(confirm('Los QR antiguos dejarán de servir para nuevas conexiones. ¿Continuar?'))await qrs(true)}
  else if(a==='hi'){b.disabled=true;try{await exportar(D.id,D.f)}finally{b.disabled=false}}

@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marvel Champions · Panel del evento</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=8"></head>
-<body><main class="panel tv" id="app"></main><div id="ov"></div><canvas id="cf"></canvas>
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=1.0.0"><link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=1.0.0"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.0.0"><meta name="theme-color" content="#ec1d24"><title>Marvel Champions · Panel del evento</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=1.0.0"></head>
+<body><main class="panel tv" id="app"><div class="splash"><img src="logo.webp?v=1.0.0" alt=""><p class="est">Conectando…</p></div></main><div id="ov"></div><canvas id="cf"></canvas>
 <script type="module">
-import {db,ref,onValue,aplicarTema,esc,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,MSG_DEF,vigilante,pitido,tiempo,durTxt} from './firebase.js?v=8';
+import {db,ref,onValue,aplicarTema,esc,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,MSG_DEF,vigilante,pitido,tiempo,durTxt,aplicarAdorno,SPLASH} from './firebase.js?v=1.0.0';
 let cfg=null,dn={},st={},ms={},cerr=false,prev='',listo={c:0,d:0},anu='',anuT;
 const app=document.getElementById('app'),ov=document.getElementById('ov'),pad=n=>String(n).padStart(2,'0');
 const medal=i=>['🥇','🥈','🥉'][i]||i+1;
@@ -10,7 +10,7 @@ const filas=(rk,n)=>{const hp=(cfg?.planes||[]).length;return rk.slice(0,n).map(
 const card=(x,dead)=>{const p=x.t==='p',val=p?amenaza(dn,x):vida(cfg,dn,x),pc=x.max?Math.round(val*100/x.max):0;
  return`<div class="v on ${p?'plan':''} ${!p&&(val<=0||dead)?'dead':''}">${x.img?`<img src="${x.img}" alt="">`:`<div class="ph">${esc((x.nombre||'?')[0])}</div>`}<b>${esc(x.nombre)}</b><span class="num">${p?`Amenaza ${val} / ${x.max}`:`${val} / ${x.max} PV · ${pc}%`}</span>${p?'<i class="tag">PLAN</i>':''}<div class="bar"><i style="width:${pc}%"></i></div></div>`};
 function confeti(){const c=document.getElementById('cf'),x=c.getContext('2d');c.width=innerWidth;c.height=innerHeight;const k=['#ec1d24','#f5c82e','#3ea0f0','#46c26a','#fff'],P=Array.from({length:180},()=>({x:Math.random()*c.width,y:-Math.random()*c.height,v:2+Math.random()*4,s:5+Math.random()*8,c:k[Math.random()*5|0],r:Math.random()*6}));let t=0;(function f(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.y+=p.v;p.r+=.1;x.fillStyle=p.c;x.fillRect(p.x+Math.sin(p.r)*20,p.y,p.s,p.s*.6)});if(++t<420)requestAnimationFrame(f);else x.clearRect(0,0,c.width,c.height)})()}
-function draw(){const V=cfg?.villanos||[],L=[...V.map(v=>({...v,t:'v'})),...(cfg?.planes||[]).map(p=>({...p,t:'p'}))],E=estado(cfg,dn,st),T=tiempo(cfg,dn,st),rk=ranking(st,ms),fin=E.tipo==='victoria'||E.tipo==='derrota';
+function draw(){if(!listo.c||!listo.d){app.innerHTML=SPLASH;return}const V=cfg?.villanos||[],L=[...V.map(v=>({...v,t:'v'})),...(cfg?.planes||[]).map(p=>({...p,t:'p'}))],E=estado(cfg,dn,st),T=tiempo(cfg,dn,st),rk=ranking(st,ms),fin=E.tipo==='victoria'||E.tipo==='derrota';
  if(E.tipo!==prev){cerr=false;if(E.tipo==='victoria'){try{confeti()}catch(e){}}prev=E.tipo}
  const lbl=T.est==='pausa'?'⏸ En pausa':T.est==='espera'?'Duración del evento':T.est==='fin'?'⏹ Evento terminado':'Tiempo restante';
  app.innerHTML=`<header class="cab"><div class="ab">${esc(cfg?.titulo||'Marvel Champions')}</div><h1>Panel del evento</h1></header>
@@ -34,7 +34,7 @@ const vig=vigilante(ev=>{let tx,img;
  if(ev.k==='alarma')pitido();clearTimeout(anuT);anuT=setTimeout(()=>{anu='';draw()},ev.k==='alarma'?10000:9000);draw()});
 const tick=()=>{if(listo.c&&listo.d)vig(cfg,dn,st)};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x){cerr=true;draw()}if(b.dataset.fs)document.documentElement.requestFullscreen?.()});
-onValue(ref(db,'config'),s=>{cfg=s.val();if(cfg?.tema)aplicarTema(cfg.tema);listo.c=1;tick();draw()});
+onValue(ref(db,'config'),s=>{cfg=s.val();if(cfg?.tema)aplicarTema(cfg.tema);aplicarAdorno(cfg?.adorno);listo.c=1;tick();draw()});
 onValue(ref(db,'danio'),s=>{dn=s.val()||{};listo.d=1;tick();draw()});
 onValue(ref(db,'stats'),s=>{st=s.val()||{};draw()});
 onValue(ref(db,'mesas'),s=>{ms=s.val()||{};draw()});

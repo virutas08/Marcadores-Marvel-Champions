@@ -61,6 +61,27 @@ export function vigilante(cb){let prev=null,fired=null,prevP=null;
   al.forEach(a=>{if(E.tipo==="victoria")return;const id=a.min+"|"+a.texto,past=(R.est==="jugando"||R.est==="pausa")&&R.ms<=a.min*60000;
    if(!past){fired.delete(id);return}
    if(!fired.has(id)){fired.add(id);if(!first)cb({k:"alarma",a,ms:R.ms})}})}}
+export const VERSION="1.0.0";
+export const SPLASH='<div class="splash"><img src="logo.webp?v=1.0.0" alt=""><p class="est">Conectando…</p></div>';
+export const FESTIVOS={
+ "Navidad":{adorno:"navidad",colores:{fondo:"#0b2418",panel:"#143c29",panel2:"#092719",acento:"#d8aa60",texto:"#f6e2b1",rojo:"#c83e43",tinta:"#241a13"}},
+ "Halloween":{adorno:"halloween",colores:{fondo:"#130a1c",panel:"#2a1540",panel2:"#160b24",acento:"#ff8a1f",texto:"#f4e6ff",rojo:"#c0392b",tinta:"#0a0510"}},
+ "Carnaval":{adorno:"carnaval",colores:{fondo:"#1b1033",panel:"#3a1d6e",panel2:"#231046",acento:"#ffd23f",texto:"#fff6ff",rojo:"#ff3d81",tinta:"#0e0620"}},
+ "Semana Santa":{adorno:"semanasanta",colores:{fondo:"#170c22",panel:"#3b1f52",panel2:"#1f0f2c",acento:"#d4af37",texto:"#f3e9d2",rojo:"#8a2346",tinta:"#0b0510"}},
+ "Fin de verano":{adorno:"verano",colores:{fondo:"#0d2730",panel:"#1d4a57",panel2:"#0c2129",acento:"#ff9a3c",texto:"#fff1de",rojo:"#e4572e",tinta:"#07161b"}}};
+export const ADORNOS={
+ navidad:{nombre:"Navidad",p:["❄","❅","❆","✨"],e:["🎄","🎁"],mov:"cae"},
+ halloween:{nombre:"Halloween",p:["🦇","👻","🕸️","🎃"],e:["🎃","🦇"],mov:"cae"},
+ carnaval:{nombre:"Carnaval",p:["🎊","🎉","🎈","⭐"],e:["🎭","🎉"],mov:"cae"},
+ semanasanta:{nombre:"Semana Santa",p:["✨","🕯️","·","✨"],e:["🕯️","🕯️"],mov:"sube"},
+ verano:{nombre:"Fin de verano",p:["🍂","🍁","☀️","🐚"],e:["🌅","🐚"],mov:"cae"}};
+export function aplicarAdorno(k){const a=ADORNOS[k],r=document.documentElement.style;let c=document.getElementById("adorno");
+ if((c?.dataset.k||"")===(k||""))return;
+ if(!a){c?.remove();r.removeProperty("--ad-i");r.removeProperty("--ad-d");return}
+ if(!c){c=document.createElement("div");c.id="adorno";document.body.appendChild(c)}
+ c.dataset.k=k;c.className=a.mov;const n=innerWidth>900?30:16;
+ c.innerHTML=Array.from({length:n},(_,i)=>`<i style="left:${(i*100/n+Math.random()*4)%100}%;font-size:${12+Math.random()*14|0}px;animation-duration:${9+Math.random()*10}s;animation-delay:-${Math.random()*14}s">${a.p[i%a.p.length]}</i>`).join("");
+ r.setProperty("--ad-i",`"${a.e[0]}"`);r.setProperty("--ad-d",`"${a.e[1]||a.e[0]}"`)}
 // PURE-END
 
 onValue(ref(db,".info/serverTimeOffset"),s=>{off=s.val()||0});

@@ -1,4 +1,4 @@
-import {heroImg,slug,precargar,ASPECTOS,DEF_TEMA,durTxt} from './firebase.js?v=8';
+import {heroImg,slug,precargar,ASPECTOS,DEF_TEMA,durTxt,ADORNOS} from './firebase.js?v=1.0.0';
 const W=1080,P=48;
 const cargar=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 const rr=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
@@ -17,7 +17,8 @@ export async function informe(d){
  const t=(s,x,y,f,col,al='center',mw)=>{c.font=f;c.fillStyle=col;c.textAlign=al;c.fillText(mw?fit(c,s,mw):s,x,y)};
  // Cabecera
  rr(c,P,P,W-2*P,250,26);c.fillStyle=T.panel;c.fill();c.lineWidth=4;c.strokeStyle=T.acento;c.stroke();
- t(String(d.titulo||'Marvel Champions').toUpperCase(),W/2,P+72,F(800,52),T.texto,'center',W-2*P-60);
+ const ad=ADORNOS[d.adorno];if(ad){c.font='56px sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText(ad.e[0],P+50,P+66);c.fillText(ad.e[1]||ad.e[0],W-P-50,P+66)}
+ t(String(d.titulo||'Marvel Champions').toUpperCase(),W/2,P+72,F(800,52),T.texto,'center',ad?W-2*P-230:W-2*P-60);
  t('ESTADÍSTICAS DEL EVENTO · '+new Date(d.fecha||Date.now()).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'}).toUpperCase(),W/2,P+112,F(700,24),T.acento,'center',W-2*P-60);
  const win=d.resultado==='victoria',fin=win||d.resultado==='derrota';
  if(fin){rr(c,W/2-210,P+132,420,64,16);c.fillStyle=win?'#2a9d5c':T.rojo;c.fill();t(win?'¡VICTORIA!':'DERROTA',W/2,P+177,F(800,40),'#fff')}
@@ -53,7 +54,7 @@ export async function informe(d){
     t(l,bx+bw/2,by+22,F(700,15),T.texto,'center');t(String(v),bx+bw/2,by+53,F(800,30,1),j===0?T.acento:T.texto,'center',bw-10)})});
   y+=R.length*280}
  else t('Sin estadísticas registradas',W/2,y+30,F(600,24),T.texto);
- t('MARVEL CHAMPIONS',W/2,H-28,F(700,18),T.texto);
+ t('MARVEL CHAMPIONS · CREADA POR VIRUTAS',W/2,H-28,F(700,18),T.texto);
  return cv}
 const nom=s=>String(s||'estadisticas').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 export async function imagen(cv,nombre){const blob=await new Promise(r=>cv.toBlob(r,'image/png')),f=new File([blob],nom(nombre)+'.png',{type:'image/png'});
