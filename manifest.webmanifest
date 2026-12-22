@@ -1,14 +1,15 @@
 {
- "id": "./admin.html",
+ "id": "admin.html",
  "name": "Marvel Champions · Administración",
  "short_name": "MC Admin",
- "description": "Panel de administración de Marvel Champions. Creada por Virutas.",
+ "description": "Panel de administración de los marcadores multimesa de Marvel Champions. Creada por Virutas.",
+ "lang": "es",
  "start_url": "admin.html",
  "scope": "./",
  "display": "standalone",
+ "orientation": "portrait",
  "background_color": "#15171c",
  "theme_color": "#ec1d24",
- "lang": "es",
  "icons": [
   {
    "src": "icon-192.png",

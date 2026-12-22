@@ -1,12 +1,12 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=1.0.0"><link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=1.0.0"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.0.0"><meta name="theme-color" content="#ec1d24"><title>Marvel Champions · Administración</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=1.0.0">
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=1.1.0"><link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=1.1.0"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.1.0"><meta name="theme-color" content="#ec1d24"><link rel="manifest" href="manifest.webmanifest?v=1.1.0"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MC Admin"><meta name="apple-mobile-web-app-status-bar-style" content="black"><title>Marvel Champions · Administración</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=1.1.0">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head>
-<body><main class="panel ad" id="app"><header class="cab np"><div class="ab">Marvel Champions · v<span id="ver"></span></div><h1>Administración</h1></header><div id="c"><div class="splash"><img src="logo.webp?v=1.0.0" alt=""><p class="est">Conectando…</p></div></div></main><footer class="cr" id="cr"></footer>
+<body><main class="panel ad" id="app"><header class="cab np"><div class="ab">Marvel Champions · v<span id="ver"></span></div><h1>Administración</h1></header><div id="c"><div class="splash"><img src="logo.webp?v=1.1.0" alt=""><p class="est">Conectando…</p></div></div></main><footer class="cr" id="cr"></footer>
 <script type="module">
-import {auth,db,ref,onValue,set,get,update,remove,signInWithEmailAndPassword,onAuthStateChanged,signOut,PRESETS,DEF_TEMA,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,ahora,HEROES,MSG_DEF,tiempo,durTxt,serverTimestamp,VERSION,FESTIVOS,ADORNOS} from './firebase.js?v=1.0.0';
+import {auth,db,ref,onValue,set,get,update,remove,signInWithEmailAndPassword,onAuthStateChanged,signOut,PRESETS,DEF_TEMA,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,ahora,HEROES,MSG_DEF,tiempo,durTxt,serverTimestamp,VERSION,FESTIVOS,ADORNOS} from './firebase.js?v=1.1.0';
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0'),clean=o=>JSON.parse(JSON.stringify(o));
 const S={vs:[],ps:[],als:[],tema:{},adorno:'',sucio:{}};
-$('#ver').textContent=VERSION;$('#cr').innerHTML='<img src="logo.webp?v=1.0.0" alt="">Creada por Virutas · v'+VERSION;
+$('#ver').textContent=VERSION;$('#cr').innerHTML='<img src="logo.webp?v=1.1.0" alt="">Creada por Virutas · v'+VERSION;
 let cfg={},dn={},st={},ms={},evs={},tms={},his={},ext={},himg={},tab=(location.hash||'#directo').slice(1),ready=false,logged=false,loaded=false,reinit=false,started=false,U=[],tmr;
 const TABS=[['directo','🔴 En directo'],['evento','⚙ Evento'],['villanos','👾 Villanos y planes'],['heroes','🦸 Héroes'],['avisos','🔔 Avisos'],['apariencia','🎨 Apariencia'],['mesas','📱 Mesas']];
 const items=()=>[...(cfg.villanos||[]).map(v=>({...v,t:'v'})),...(cfg.planes||[]).map(p=>({...p,t:'p'}))];
@@ -99,7 +99,7 @@ async function qrs(regen){const n=+cfg.mesas||8,cl=(await get(ref(db,'claves')))
  if(Object.keys(up).length)await update(ref(db,'claves'),up);
  const g=$('#qg'),base=new URL('mesa.html',location.href).href;g.innerHTML='';
  for(let i=1;i<=n;i++){const d=document.createElement('div');d.className='card';d.innerHTML=`<b class="t">Mesa ${pad(i)}</b><div class="qr"></div>`;g.appendChild(d);new QRCode(d.querySelector('.qr'),{text:`${base}?m=${i}&k=${cl[i]}`,width:150,height:150})}}
-async function exportar(id,f){const h=his[id],m=await import('./informe.js?v=1.0.0'),V=o=>Object.values(o||{});
+async function exportar(id,f){const h=his[id],m=await import('./informe.js?v=1.1.0'),V=o=>Object.values(o||{});
  const c=await m.informe({...h,villanos:V(h.villanos),planes:V(h.planes),ranking:V(h.ranking).map(r=>({...r,heroes:V(r.heroes)}))}),n='estadisticas-'+slug(h.titulo||'evento')+'-'+new Date(h.fecha).toISOString().slice(0,10);
  f==='pdf'?await m.pdf(c,n):await m.imagen(c,n)}
 document.addEventListener('input',e=>{const t=e.target;
@@ -143,4 +143,5 @@ document.addEventListener('click',async e=>{const tb=e.target.closest('[data-tab
  else if(a==='hi'){b.disabled=true;try{await exportar(D.id,D.f)}finally{b.disabled=false}}
  else if(a==='hd'){if(confirm('¿Borrar este registro?'))remove(ref(db,'historial/'+D.id))}
  }catch(x){alert('No se pudo completar la acción. Comprueba que has publicado las reglas nuevas.')}});
-</script></body></html>
+</script>
+<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script></body></html>

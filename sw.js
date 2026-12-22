@@ -1,10 +1,8 @@
-// Marvel Champions · Administración — creada por Virutas
-// Solo sirve para que el navegador reconozca la app como instalable. No guarda nada en caché,
-// así siempre se carga la última versión; si no hay conexión muestra un aviso.
-self.addEventListener("install",()=>self.skipWaiting());
-self.addEventListener("activate",e=>e.waitUntil(self.clients.claim()));
-self.addEventListener("fetch",e=>{
-  if(e.request.mode!=="navigate")return;
-  e.respondWith(fetch(e.request).catch(()=>new Response(
-    '<meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;background:#15171c;color:#fff;text-align:center;padding:60px 20px"><h2>Sin conexión</h2><p>La administración necesita internet. Vuelve a abrirla cuando tengas conexión.</p>',
-    {headers:{"Content-Type":"text/html;charset=utf-8"}})))});
+// Marvel Champions · Administración — Creada por Virutas
+// Programa de apoyo mínimo: siempre intenta cargar la versión más reciente de la web;
+// si no hay conexión, usa la última copia guardada de las páginas.
+const V='mc-1.1.0';
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==location.origin)return;
+ e.respondWith(fetch(r).then(res=>{if(res.ok){const c=res.clone();caches.open(V).then(ch=>ch.put(r,c))}return res}).catch(()=>caches.match(r).then(m=>m||caches.match('admin.html'))))});
