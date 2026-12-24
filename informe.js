@@ -1,4 +1,4 @@
-import {heroImg,slug,precargar,ASPECTOS,DEF_TEMA,durTxt,ADORNOS} from './firebase.js?v=1.1.0';
+import {heroImg,slug,precargar,ASPECTOS,DEF_TEMA,durTxt,ADORNOS} from './firebase.js?v=2.1.0';
 const W=1080,P=48;
 const cargar=src=>new Promise(r=>{if(!src)return r(null);const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src});
 const rr=(c,x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};

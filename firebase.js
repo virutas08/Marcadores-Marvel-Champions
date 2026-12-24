@@ -1,7 +1,7 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getDatabase,ref,onValue,set,get,update,remove,increment,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
-import {getAuth,signInAnonymously,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-export {ref,onValue,set,get,update,remove,increment,serverTimestamp,signInAnonymously,signInWithEmailAndPassword,onAuthStateChanged,signOut};
+import {getDatabase,ref,onValue,set,get,update,remove,increment,serverTimestamp,query,orderByChild,equalTo} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+import {getAuth,signInAnonymously,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+export {ref,onValue,set,get,update,remove,increment,serverTimestamp,query,orderByChild,equalTo,signInAnonymously,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,onAuthStateChanged,signOut};
 const app=initializeApp({
   apiKey:"AIzaSyCgc7n6gdE2UQiXXDyI7odQWxzfbkubqWU",
   authDomain:"marvel-champions-evento.firebaseapp.com",
@@ -46,10 +46,14 @@ export function tiempo(cfg,dn,st){const E=estado(cfg,dn,st),R=reloj(cfg),tot=(cf
  if(E.tipo==="derrota")return{est:"fin",tipo:"derrota",ms:0,usado:tot};
  return{...R,tipo:E.tipo,usado:null}}
 export const durTxt=ms=>{const s=Math.round(ms/1000),h=s/3600|0,m=s%3600/60|0,x=String(s%60).padStart(2,"0");return h?`${h} h ${String(m).padStart(2,"0")} min ${x} s`:`${m} min ${x} s`};
+export function planTiempo(cfg,dn,st,p){const m=+p?.cuenta||0;if(m<=0)return null;
+ const tot=(cfg?.duracion||135)*60000,T=tiempo(cfg,dn,st),el=T.est==="espera"?0:Math.max(0,tot-T.ms),c=cfg?.cp?.[p.id]||{},base=+c.base||0,
+  used=c.p!=null?(+c.p-base):(el-base),ms=Math.max(0,m*60000-Math.max(0,used));
+ return{ms,est:ms<=0&&T.est!=="espera"?"fin":(c.p!=null||T.est==="pausa")?"pausa":T.est==="espera"?"espera":"corre",m}}
 export function ranking(st,ms){const ks=new Set([...Object.keys(st||{}),...Object.keys(ms||{})]);
  return[...ks].map(m=>({mesa:m,danio:st?.[m]?.danio||0,cura:st?.[m]?.cura||0,golpes:st?.[m]?.golpes||0,amSube:st?.[m]?.amSube||0,amBaja:st?.[m]?.amBaja||0,heroes:Object.values(ms?.[m]?.heroes||{})})).filter(r=>r.golpes||r.amSube||r.amBaja||r.heroes.length).sort((a,b)=>b.danio-a.danio||a.mesa-b.mesa)}
 export const MSG_DEF={derrotado:"El villano {nombre} ha sido derrotado. ¡Vamos héroes, ya falta menos para la victoria!"};
-export function vigilante(cb){let prev=null,fired=null,prevP=null;
+export function vigilante(cb){let prev=null,fired=null,prevP=null,prevT=null;
  return(cfg,dn,st)=>{const V=cfg?.villanos||[],P=cfg?.planes||[];if(!V.length&&!P.length)return;
   const E=estado(cfg,dn,st),dead=V.filter(v=>vida(cfg,dn,v)<=0);
   if(prev&&E.tipo!=="victoria")dead.filter(v=>!prev.has(v.id)).forEach(v=>cb({k:"villano",v}));
@@ -57,12 +61,15 @@ export function vigilante(cb){let prev=null,fired=null,prevP=null;
   const pe=new Map(P.map(p=>{const a=amenaza(dn,p);return[p.id,a<=0?"cero":a>=p.max?"max":null]}));
   if(prevP)P.forEach(p=>{const n=pe.get(p.id),o=prevP.get(p.id);if(n&&n!==o){const t=n==="cero"?p.msgCero:p.msgMax;if(t&&t.trim())cb({k:"plan",p,t:n,txt:t})}});
   prevP=pe;
+  const pt=new Map(P.map(p=>{const x=planTiempo(cfg,dn,st,p);return[p.id,!!x&&x.est==="fin"]}));
+  if(prevT)P.forEach(p=>{if(pt.get(p.id)&&!prevT.get(p.id))cb({k:"plan",p,t:"tiempo",txt:(p.msgTiempo&&p.msgTiempo.trim())||`El tiempo del plan «${p.nombre}» se ha agotado.`})});
+  prevT=pt;
   const R=reloj(cfg),tot=(cfg.duracion||135)*60000,al=(cfg.alarmas||[]).filter(a=>a&&+a.min>0&&a.min*60000<tot),first=!fired;fired=fired||new Set();
   al.forEach(a=>{if(E.tipo==="victoria")return;const id=a.min+"|"+a.texto,past=(R.est==="jugando"||R.est==="pausa")&&R.ms<=a.min*60000;
    if(!past){fired.delete(id);return}
    if(!fired.has(id)){fired.add(id);if(!first)cb({k:"alarma",a,ms:R.ms})}})}}
-export const VERSION="1.1.0";
-export const SPLASH='<div class="splash"><img src="logo.webp?v=1.1.0" alt=""><p class="est">Conectando…</p></div>';
+export const VERSION="2.1.0";
+export const SPLASH='<div class="splash"><img src="logo.webp?v=2.1.0" alt=""><p class="est">Conectando…</p></div>';
 export const FESTIVOS={
  "Navidad":{adorno:"navidad",colores:{fondo:"#0b2418",panel:"#143c29",panel2:"#092719",acento:"#d8aa60",texto:"#f6e2b1",rojo:"#c83e43",tinta:"#241a13"}},
  "Halloween":{adorno:"halloween",colores:{fondo:"#130a1c",panel:"#2a1540",panel2:"#160b24",acento:"#ff8a1f",texto:"#f4e6ff",rojo:"#c0392b",tinta:"#0a0510"}},

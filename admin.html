@@ -1,35 +1,57 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=1.1.0"><link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=1.1.0"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=1.1.0"><meta name="theme-color" content="#ec1d24"><link rel="manifest" href="manifest.webmanifest?v=1.1.0"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MC Admin"><meta name="apple-mobile-web-app-status-bar-style" content="black"><title>Marvel Champions · Administración</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=1.1.0">
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2.1.0"><link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=2.1.0"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2.1.0"><meta name="theme-color" content="#ec1d24"><link rel="manifest" href="manifest.webmanifest?v=2.1.0"><title>Marvel Champions · Administración</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=2.1.0">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head>
-<body><main class="panel ad" id="app"><header class="cab np"><div class="ab">Marvel Champions · v<span id="ver"></span></div><h1>Administración</h1></header><div id="c"><div class="splash"><img src="logo.webp?v=1.1.0" alt=""><p class="est">Conectando…</p></div></div></main><footer class="cr" id="cr"></footer>
+<body><main class="panel ad" id="app"><header class="cab np"><div class="ab">Marvel Champions · v<span id="ver"></span></div><h1>Administración</h1></header><div id="c"><div class="splash"><img src="logo.webp?v=2.1.0" alt=""><p class="est">Conectando…</p></div></div></main><footer class="cr" id="cr"></footer>
 <script type="module">
-import {auth,db,ref,onValue,set,get,update,remove,signInWithEmailAndPassword,onAuthStateChanged,signOut,PRESETS,DEF_TEMA,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,ahora,HEROES,MSG_DEF,tiempo,durTxt,serverTimestamp,VERSION,FESTIVOS,ADORNOS} from './firebase.js?v=1.1.0';
-const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0'),clean=o=>JSON.parse(JSON.stringify(o));
-const S={vs:[],ps:[],als:[],tema:{},adorno:'',sucio:{}};
-$('#ver').textContent=VERSION;$('#cr').innerHTML='<img src="logo.webp?v=1.1.0" alt="">Creada por Virutas · v'+VERSION;
-let cfg={},dn={},st={},ms={},evs={},tms={},his={},ext={},himg={},tab=(location.hash||'#directo').slice(1),ready=false,logged=false,loaded=false,reinit=false,started=false,U=[],tmr;
-const TABS=[['directo','🔴 En directo'],['evento','⚙ Evento'],['villanos','👾 Villanos y planes'],['heroes','🦸 Héroes'],['avisos','🔔 Avisos'],['apariencia','🎨 Apariencia'],['mesas','📱 Mesas']];
+import {auth,db,ref,onValue,set,get,update,remove,query,orderByChild,equalTo,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,onAuthStateChanged,signOut,PRESETS,DEF_TEMA,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,ahora,HEROES,MSG_DEF,tiempo,durTxt,serverTimestamp,VERSION,FESTIVOS,ADORNOS,planTiempo} from './firebase.js?v=2.1.0';
+const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0'),clean=o=>JSON.parse(JSON.stringify(o)),clone=o=>JSON.parse(JSON.stringify(o||{}));
+const S={vs:[],ps:[],als:[],lv:{},lp:{},tema:{},adorno:'',sucio:{}};
+$('#ver').textContent=VERSION;$('#cr').innerHTML='<img src="logo.webp?v=2.1.0" alt="">Creada por Virutas · v'+VERSION;
+let me='',myEmail='',rol='',ready=false,cur=null,curSub='',idx={},org={},sol={},lv={},lp={},tms={},ext={},himg={},legacy=false,cfg={},dn={},st={},ms={},his={},
+ tab=(location.hash||'#directo').slice(1),prevTab='',reinit=false,G=[],UE=[],tmr;
+const EVT=['directo','evento','villanos','avisos','apariencia','mesas'],EV=p=>ref(db,'ev/'+cur+'/'+p),rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const pendN=()=>Object.keys(sol).filter(u=>!org[u]).length;
+const TABS=()=>[['directo','🔴 En directo'],['evento','⚙ Evento'],['villanos','👾 Villanos y planes'],['avisos','🔔 Avisos'],['apariencia','🎨 Apariencia'],['mesas','📱 Mesas'],['biblioteca','📚 Biblioteca'],...(rol==='super'?[['org','👥 Organizadores'+(pendN()?' ('+pendN()+')':'')]]:[])];
 const items=()=>[...(cfg.villanos||[]).map(v=>({...v,t:'v'})),...(cfg.planes||[]).map(p=>({...p,t:'p'}))];
-/* ---------- acceso ---------- */
-function login(m=''){ready=false;$('#c').innerHTML=`<div class="ctl"><label>Correo<input id="em" type="email" autocomplete="username"></label><label style="margin-top:8px">Contraseña<input id="pw" type="password" autocomplete="current-password"></label><p class="neg">${m}</p><button class="btn p" id="go">Entrar</button></div>`;
- $('#go').onclick=()=>signInWithEmailAndPassword(auth,$('#em').value,$('#pw').value).catch(()=>login('Correo o contraseña incorrectos'))}
-onAuthStateChanged(auth,u=>{if(u&&!u.isAnonymous){logged=true;start();if(loaded){init();shell()}}else{logged=false;ready=false;U.forEach(f=>f());U=[];started=false;login()}});
-function start(){if(started)return;started=true;const O=(p,f)=>U.push(onValue(ref(db,p),s=>f(s.val()),()=>{})),a=(t,f)=>()=>{if(ready&&tab===t)f()};
- O('config',v=>{cfg=v||{};loaded=true;if(!logged)return;if(!ready||reinit){reinit=false;init();shell()}else a('directo',dirVals)()});
- O('danio',v=>{dn=v||{};a('directo',dirVals)()});O('stats',v=>{st=v||{};a('directo',dirVals)()});O('mesas',v=>{ms=v||{};a('directo',dirVals)()});
- O('eventos',v=>{evs=v||{};a('evento',lista)()});O('temas',v=>{tms=v||{};a('apariencia',temasL)()});O('historial',v=>{his=v||{};a('mesas',hist)()});
- O('heroesExtra',v=>{ext=v||{};a('heroes',her)()});O('heroesImg',v=>{himg=v||{};a('heroes',her)()});onImg(a('directo',dirVals))}
+const VACIO='<div class="card">Todavía no tienes ningún evento. Crea el primero con «＋ Nuevo».</div>';
+/* ---------- acceso: entrar, crear cuenta, rol ---------- */
+function login(m='',reg=false){ready=false;$('#c').innerHTML=`<div class="ctl">${reg?'<label>Nombre<input id="nm" autocomplete="name"></label>':''}<label style="margin-top:8px">Correo<input id="em" type="email" autocomplete="username"></label><label style="margin-top:8px">Contraseña<input id="pw" type="password" autocomplete="${reg?'new-password':'current-password'}"></label><p class="neg">${m}</p><button class="btn p" id="go">${reg?'Crear cuenta':'Entrar'}</button><p class="est"><a href="#" id="alt">${reg?'Ya tengo cuenta':'Crear cuenta de organizador'}</a> · <a href="#" id="rp">He olvidado la contraseña</a></p></div>`;
+ const er=c=>({'auth/email-already-in-use':'Ese correo ya tiene cuenta.','auth/weak-password':'La contraseña debe tener al menos 6 caracteres.','auth/invalid-email':'El correo no es válido.'}[c]||(reg?'No se pudo crear la cuenta.':'Correo o contraseña incorrectos'));
+ $('#go').onclick=()=>{const e=$('#em').value.trim(),p=$('#pw').value;if(reg){sessionStorage.setItem('mc-nm',($('#nm').value||'').trim().slice(0,50));createUserWithEmailAndPassword(auth,e,p).catch(x=>login(er(x.code),true))}else signInWithEmailAndPassword(auth,e,p).catch(x=>login(er(x.code)))};
+ $('#alt').onclick=e=>{e.preventDefault();login('',!reg)};
+ $('#rp').onclick=e=>{e.preventDefault();const v=$('#em').value.trim();if(!v)return login('Escribe tu correo y vuelve a pulsar.',reg);sendPasswordResetEmail(auth,v).then(()=>login('Te hemos enviado un correo para cambiar la contraseña.',reg)).catch(()=>login('No se pudo enviar el correo.',reg))}}
+async function calcRol(u){try{await get(ref(db,'organizadores'));return'super'}catch(e){}try{if((await get(ref(db,'organizadores/'+u.uid))).exists())return'org'}catch(e){}return''}
+function limpiar(){G.forEach(f=>f());G=[];UE.forEach(f=>f());UE=[];ready=false;curSub='';cur=null;idx={};cfg={};rol=''}
+async function pend(u){try{await set(ref(db,'solicitudes/'+u.uid),{email:u.email,nombre:sessionStorage.getItem('mc-nm')||'',fecha:Date.now()})}catch(e){}
+ $('#c').innerHTML=`<div class="ctl"><h2>Cuenta pendiente</h2><p>Tu cuenta (${esc(u.email)}) está creada. El administrador debe autorizarte para que puedas crear eventos.</p><div class="row" style="justify-content:center"><button class="btn p" data-act="rcp">Comprobar de nuevo</button><button class="btn" data-act="so">Cerrar sesión</button></div></div>`}
+onAuthStateChanged(auth,async u=>{limpiar();if(!u||u.isAnonymous){login();return}me=u.uid;myEmail=u.email||'';rol=await calcRol(u);if(!rol)return pend(u);arranca()});
+function arranca(){const O=(p,f)=>G.push(onValue(ref(db,p),s=>f(s.val()),()=>{})),a=(t,f)=>()=>{if(ready&&tab===t)f()};
+ G.push(onValue(rol==='super'?ref(db,'indice'):query(ref(db,'indice'),orderByChild('dueno'),equalTo(me)),s=>{idx=s.val()||{};elegir();if(ready){barra();nav()}},()=>{idx={};elegir()}));
+ O('biblioteca/villanos',v=>{lv=v||{};a('biblioteca',bib)();a('villanos',()=>{})()});O('biblioteca/planes',v=>{lp=v||{};a('biblioteca',bib)()});
+ O('temas',v=>{tms=v||{};a('apariencia',temasL)()});O('heroesExtra',v=>{ext=v||{};a('biblioteca',her)()});O('heroesImg',v=>{himg=v||{};a('biblioteca',her)()});
+ if(rol==='super'){O('organizadores',v=>{org=v||{};a('org',orgV)();nav()});O('solicitudes',v=>{sol=v||{};a('org',orgV)();nav()});get(ref(db,'config')).then(s=>{legacy=s.exists();a('org',orgV)()}).catch(()=>{})}
+ onImg(a('directo',dirVals));shell()}
+function elegir(){const ids=Object.keys(idx),sv=localStorage.getItem('mc-ev');if(!ids.includes(cur))cur=ids.includes(sv)?sv:(ids[0]||null);if(cur!==curSub){curSub=cur;subEv(cur)}}
+function subEv(id){UE.forEach(f=>f());UE=[];cfg={};dn={};st={};ms={};his={};reinit=true;S.sucio={};if(id)localStorage.setItem('mc-ev',id);
+ if(!id){reinit=false;init();if(ready)mostrar(tab);return}
+ const O=(p,f)=>UE.push(onValue(ref(db,'ev/'+id+'/'+p),s=>f(s.val()),()=>{})),a=(t,f)=>()=>{if(ready&&tab===t)f()};
+ O('config',v=>{cfg=v||{};if(reinit){reinit=false;init();if(ready)mostrar(tab)}else a('directo',dirVals)()});
+ O('danio',v=>{dn=v||{};a('directo',dirVals)()});O('stats',v=>{st=v||{};a('directo',dirVals)()});O('mesas',v=>{ms=v||{};a('directo',dirVals)()});O('historial',v=>{his=v||{};a('mesas',hist)()})}
 function init(){S.vs=(cfg.villanos||[]).map(x=>({...x}));S.ps=(cfg.planes||[]).map(x=>({...x}));S.als=(cfg.alarmas||[]).map(x=>({...x}));S.tema={...DEF_TEMA,...cfg.tema};S.adorno=cfg.adorno||'';S.sucio={}}
-function shell(){ready=true;$('#c').innerHTML=`<nav class="tabs np" id="nv">${TABS.map(([k,l])=>`<button data-tab="${k}">${l}<i class="dot"></i></button>`).join('')}</nav><div id="tp" style="margin-top:12px"></div><button class="btn np" data-act="so" style="margin-top:12px">Cerrar sesión</button>`;mostrar(tab)}
-function mostrar(t){if(!TABS.some(x=>x[0]===t))t='directo';tab=t;history.replaceState(null,'','#'+t);document.querySelectorAll('#nv button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));$('#tp').innerHTML=R[t]();(W[t]||(()=>{}))();marcar()}
+function shell(){ready=true;$('#c').innerHTML=`<div class="card np" id="top"></div><nav class="tabs np" id="nv"></nav><div id="tp" style="margin-top:12px"></div><button class="btn np" data-act="so" style="margin-top:12px">Cerrar sesión</button>`;barra();mostrar(tab)}
+function barra(){const t=$('#top');if(!t)return;const ids=Object.keys(idx).sort((a,b)=>(idx[b].creado||0)-(idx[a].creado||0));
+ t.innerHTML=`<div class="est" style="text-align:left;margin-bottom:6px">${rol==='super'?'Administrador general':'Organizador'} · ${esc(myEmail)}</div><div class="row"><select id="evs" style="flex:1;min-width:150px">${ids.map(i=>`<option value="${i}" ${i===cur?'selected':''}>${esc(idx[i].nombre)}${rol==='super'&&idx[i].dueno!==me?' · '+esc(idx[i].duenoEmail||'otro organizador'):''}</option>`).join('')||'<option>(sin eventos)</option>'}</select><button class="btn p" data-act="evn">＋ Nuevo</button>${cur?'<button class="btn" data-act="evd">Duplicar</button><button class="btn" data-act="evx">Eliminar</button>':''}</div>`}
+function nav(){const n=$('#nv');if(!n)return;n.innerHTML=TABS().map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''} ${S.sucio[k]?'sc':''}">${l}<i class="dot"></i></button>`).join('')}
+function mostrar(t){if(!TABS().some(x=>x[0]===t))t='directo';if(t==='biblioteca'&&prevTab!=='biblioteca'){S.lv=clone(lv);S.lp=clone(lp)}
+ prevTab=t;tab=t;history.replaceState(null,'','#'+t);nav();$('#tp').innerHTML=(EVT.includes(t)&&!cur)?VACIO:R[t]();if(!(EVT.includes(t)&&!cur))(W[t]||(()=>{}))();marcar()}
 function marcar(){document.querySelectorAll('#nv button').forEach(b=>b.classList.toggle('sc',!!S.sucio[b.dataset.tab]));const m=$('#sm');if(m&&S.sucio[tab])m.textContent='● Cambios sin guardar'}
-const suc=t=>{S.sucio[t]=1;marcar()},okm=(t='Guardado ✔')=>{S.sucio[tab]=0;marcar();const m=$('#sm');if(m)m.textContent=t},errm=()=>{const m=$('#sm');if(m)m.textContent='No se pudo guardar (¿reglas o sesión?)'};
+const suc=t=>{S.sucio[t]=1;marcar()},okm=(t='Guardado ✔')=>{S.sucio[tab]=0;marcar();const m=$('#sm');if(m)m.textContent=t},errm=()=>{const m=$('#sm');if(m)m.textContent='No se pudo guardar (¿permisos o conexión?)'};
 const m1=t=>{const e=$('#m1');if(e)e.textContent=t};
-async function upd(o,t){try{await update(ref(db,'config'),clean(o));okm(t)}catch(e){errm()}}
-/* ---------- pestañas ---------- */
+async function upd(o,t){try{await update(EV('config'),clean(o));okm(t)}catch(e){errm()}}
+/* ---------- pestañas del evento ---------- */
 const R={},W={};
-R.directo=()=>`<section class="card"><h2 class="t">Estado del evento</h2><div id="rs"></div><div class="row" style="margin-top:8px"><button class="btn p" data-act="ini">Iniciar / reiniciar temporizador</button><button class="btn" data-act="pau" id="bp">Pausar</button><button class="btn" data-act="arc">Archivar resultado</button><button class="btn" data-act="nue">Nuevo evento</button></div><p id="m1" class="est"></p></section>
-<section class="card"><h2 class="t">Corregir vida y amenaza</h2><p class="est">Para revivir a un villano o ajustar su vida (o la amenaza de un plan) a mano.</p>${items().length?items().map(x=>`<div class="card row"><b style="flex:1;min-width:120px">${esc(x.nombre)}<br><small class="cur" data-id="${esc(x.id)}"></small></b><input type="number" min="0" max="${x.max}" data-aj="${esc(x.id)}" style="width:90px" placeholder="${x.t==='v'?'Vida':'Amenaza'}"><button class="btn" data-act="aj" data-id="${esc(x.id)}">Ajustar</button>${x.t==='v'?`<button class="btn" data-act="rev" data-id="${esc(x.id)}">Revivir al máximo</button>`:''}</div>`).join(''):'<p class="est">Aún no hay villanos ni planes guardados.</p>'}</section>
+R.directo=()=>`<section class="card"><h2 class="t">Estado del evento</h2><div id="rs"></div><div class="row" style="margin-top:8px"><button class="btn p" data-act="ini">Iniciar / reiniciar temporizador</button><button class="btn" data-act="pau" id="bp">Pausar</button><button class="btn" data-act="arc">Archivar resultado</button><button class="btn" data-act="nue">Reiniciar evento</button></div><p id="m1" class="est"></p></section>
+<section class="card"><h2 class="t">Corregir vida y amenaza</h2><p class="est">Para revivir a un villano o ajustar su vida (o la amenaza de un plan) a mano.</p>${items().length?items().map(x=>`<div class="card row"><b style="flex:1;min-width:120px">${esc(x.nombre)}<br><small class="cur" data-id="${esc(x.id)}"></small></b><input type="number" min="0" max="${x.max}" data-aj="${esc(x.id)}" style="width:90px" placeholder="${x.t==='v'?'Vida':'Amenaza'}"><button class="btn" data-act="aj" data-id="${esc(x.id)}">Ajustar</button>${x.t==='v'?`<button class="btn" data-act="rev" data-id="${esc(x.id)}">Revivir al máximo</button>`:''}${x.t==='p'&&+x.cuenta>0?`<div style="width:100%;display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="est">⏱ <b data-pta="${esc(x.id)}"></b></span><button class="btn" data-act="ptp" data-id="${esc(x.id)}" data-ptb="${esc(x.id)}">Pausar contador</button><button class="btn" data-act="ptr" data-id="${esc(x.id)}">Reiniciar contador</button></div>`:''}</div>`).join(''):'<p class="est">Aún no hay villanos ni planes guardados.</p>'}</section>
 <section class="card"><h2 class="t">Ranking en vivo</h2><div id="rk"></div></section>`;
 W.directo=()=>dirVals();
 function dirVals(){const rs=$('#rs');if(!rs)return;const E=estado(cfg,dn,st),Rl=reloj(cfg),T=tiempo(cfg,dn,st),rk=ranking(st,ms),hp=(cfg.planes||[]).length;
@@ -37,28 +59,23 @@ function dirVals(){const rs=$('#rs');if(!rs)return;const E=estado(cfg,dn,st),Rl=
  rs.innerHTML=`<p><b>${lab}</b> · ${fmt(T.ms)}${T.est==='fin'&&T.usado!=null?` · tiempo empleado: ${durTxt(T.usado)}`:''}${E.tipo==='victoria'&&E.mesa?` · golpe final: mesa ${pad(E.mesa)}`:''}</p>`;
  $('#rk').innerHTML=rk.length?rk.map((r,i)=>`<div class="card row"><b>${i+1}. Mesa ${pad(r.mesa)}</b><span class="num" style="margin-left:auto">${r.danio} daño · ${r.cura} cura · ${r.golpes} golpes${hp?` · amenaza −${r.amBaja}/+${r.amSube}`:''}</span><div class="hs" style="width:100%;justify-content:flex-start">${chips(r.heroes)}</div></div>`).join(''):'<p class="est">Aún no hay estadísticas.</p>';
  document.querySelectorAll('.cur').forEach(s=>{const x=items().find(i=>i.id===s.dataset.id);if(x){const v=x.t==='v'?vida(cfg,dn,x):amenaza(dn,x);s.textContent=x.t==='v'?`${v} / ${x.max} PV${v<=0?' · derrotado':''}`:`Amenaza ${v} / ${x.max}`}});
+ document.querySelectorAll('[data-pta]').forEach(s=>{const p=(cfg.planes||[]).find(x=>x.id===s.dataset.pta),q=p&&planTiempo(cfg,dn,st,p);if(q){s.textContent=fmt(q.ms)+(q.est==='fin'?' · agotado':q.est==='pausa'?' · en pausa':'');const b=document.querySelector(`[data-ptb="${s.dataset.pta}"]`);if(b)b.textContent=cfg.cp?.[p.id]?.p!=null?'Reanudar contador':'Pausar contador'}});
  const bp=$('#bp');if(bp)bp.textContent=Rl.est==='pausa'?'Reanudar':'Pausar'}
-setInterval(()=>{if(ready&&tab==='directo')dirVals()},1000);
+setInterval(()=>{if(ready&&tab==='directo'&&cur)dirVals()},1000);
 
-R.evento=()=>`<section class="card"><h2 class="t">Datos del evento</h2><label>Título<input id="ti" data-s="evento" value="${esc(cfg.titulo||'Marvel Champions')}"></label><div class="row" style="margin-top:8px"><label>Mesas<input id="me" data-s="evento" type="number" min="1" value="${cfg.mesas||8}"></label><label>Duración (min)<input id="du" data-s="evento" type="number" min="1" value="${cfg.duracion||135}"></label></div><div class="row" style="margin-top:8px"><button class="btn p" data-act="gev">Guardar</button><span class="est" id="sm"></span></div></section>
-<section class="card"><h2 class="t">Eventos guardados</h2><div class="row"><input id="en" placeholder="Nombre para guardar" style="flex:1" value="${esc(cfg.titulo||'')}"><button class="btn p" data-act="gu">Guardar el evento actual</button></div><div id="el" style="margin-top:8px"></div><p class="est">Se guardan título, mesas, duración, villanos, planes, fotos, alarmas, mensajes y colores (no la vida). Guarda antes los cambios.</p></section>`;
-W.evento=()=>lista();
-function lista(){const l=$('#el');if(!l)return;const k=Object.keys(evs).sort((a,b)=>(evs[b].guardado||0)-(evs[a].guardado||0));
- l.innerHTML=k.length?k.map(i=>`<div class="card row"><b style="flex:1">${esc(evs[i].nombre)}<br><small>${(evs[i].villanos||[]).length} villanos · ${(evs[i].planes||[]).length} planes · ${evs[i].mesas} mesas · ${evs[i].duracion} min</small></b><button class="btn" data-act="lc" data-id="${i}">Cargar</button><button class="btn" data-act="lb" data-id="${i}">✕</button></div>`).join(''):'<p class="est">Aún no hay eventos guardados.</p>'}
+R.evento=()=>`<section class="card"><h2 class="t">Datos del evento</h2><label>Título<input id="ti" data-s="evento" value="${esc(cfg.titulo||idx[cur]?.nombre||'')}"></label><div class="row" style="margin-top:8px"><label>Mesas<input id="me" data-s="evento" type="number" min="1" value="${cfg.mesas||8}"></label><label>Duración (min)<input id="du" data-s="evento" type="number" min="1" value="${cfg.duracion||135}"></label></div><div class="row" style="margin-top:8px"><button class="btn p" data-act="gev">Guardar</button><span class="est" id="sm"></span></div></section>
+<section class="card"><h2 class="t">Pantalla del evento</h2><p class="est">Para el proyector o la tele. Cada evento tiene su propia pantalla y sus propios QR.</p><div class="row"><a class="btn" target="_blank" href="index.html?e=${cur}">Abrir pantalla</a><button class="btn" data-act="cpl">Copiar enlace</button></div><p id="m5" class="est"></p></section>`;
 
 const foto=(k,i,img)=>`<div class="row" style="margin-top:6px">${img?`<img class="th" src="${img}">`:''}<label style="flex:1">Foto<input type="file" accept="image/*" data-img="${k}|${i}"></label></div>`;
-const filaV=(v,i)=>`<div class="card"><div class="row"><input data-b="vs|${i}|nombre" value="${esc(v.nombre)}" placeholder="Nombre" style="flex:1"><input data-b="vs|${i}|max" data-n="1" type="number" min="1" value="${v.max}" style="width:90px" title="Vida máxima"><button class="btn" data-act="del" data-k="vs" data-i="${i}">✕</button></div>${foto('vs',i,v.img)}</div>`;
-const filaP=(p,i)=>`<div class="card" style="border-color:#f59e0b"><div class="row"><input data-b="ps|${i}|nombre" value="${esc(p.nombre)}" placeholder="Nombre del plan" style="flex:1"><label style="width:84px">Inicial<input data-b="ps|${i}|ini" data-n="1" type="number" min="0" value="${p.ini??0}"></label><label style="width:84px">Máxima<input data-b="ps|${i}|max" data-n="1" type="number" min="1" value="${p.max}"></label><button class="btn" data-act="del" data-k="ps" data-i="${i}">✕</button></div>${foto('ps',i,p.img)}
- <label style="margin-top:6px">Mensaje al llegar a 0 (opcional)<input data-b="ps|${i}|msgCero" value="${esc(p.msgCero||'')}"></label><label style="margin-top:6px">Mensaje al llegar al máximo (opcional)<input data-b="ps|${i}|msgMax" value="${esc(p.msgMax||'')}"></label></div>`;
-R.villanos=()=>`<section class="card"><h2 class="t">Villanos</h2>${S.vs.map(filaV).join('')||'<p class="est">Aún no hay villanos.</p>'}<button class="btn" data-act="av">+ Añadir villano</button></section>
-<section class="card" style="border-color:#f59e0b"><h2 class="t">Planes del villano</h2><p class="est">Funcionan como un villano más, pero con Amenaza en lugar de vida. No afectan a la victoria ni a la derrota.</p>${S.ps.map(filaP).join('')||'<p class="est">Aún no hay planes.</p>'}<button class="btn" data-act="ap">+ Añadir plan</button></section>
-<div class="row"><button class="btn p" data-act="gvil">Guardar</button><span class="est" id="sm"></span></div>`;
-
-R.heroes=()=>`<section class="card"><h2 class="t">Biblioteca de héroes</h2><p class="est">Sube la foto de cada héroe. Las mesas los eligen por nombre. Si falta alguno, añádelo aquí.</p><div class="row"><input id="hn" placeholder="Nuevo héroe" style="flex:1"><button class="btn" data-act="ha">Añadir</button></div><input id="hb" placeholder="Buscar héroe..." style="margin:8px 0"><div id="hl"></div></section>`;
-W.heroes=()=>her();
-function her(){const l=$('#hl');if(!l)return;const f=slug($('#hb').value||'');
- l.innerHTML=[...new Set([...HEROES,...Object.values(ext)])].sort((a,b)=>a.localeCompare(b,'es')).filter(n=>slug(n).includes(f)).map(n=>{const s=slug(n),im=himg[s];
- return`<div class="card row"><span class="hh" style="border:0;padding:0;font-size:1.6em">${im?`<img src="${im}">`:`<b>${esc(n[0])}</b>`}</span><b style="flex:1;min-width:110px">${esc(n)}</b><label style="width:150px"><input type="file" accept="image/*" data-h="${s}"></label>${im?`<button class="btn" data-act="hq" data-id="${s}">Quitar foto</button>`:''}${ext[s]?`<button class="btn" data-act="hr" data-id="${s}">✕</button>`:''}</div>`}).join('')}
+const filaV=(v,i)=>`<div class="card"><div class="row"><input data-b="vs|${i}|nombre" value="${esc(v.nombre)}" placeholder="Nombre" style="flex:1"><input data-b="vs|${i}|max" data-n="1" type="number" min="1" value="${v.max}" style="width:90px" title="Vida máxima"><button class="btn" data-act="del" data-k="vs" data-i="${i}">✕</button></div>${foto('vs',i,v.img)}<button class="btn" data-act="tolv" data-i="${i}" style="margin-top:6px">📚 Guardar en la biblioteca</button></div>`;
+const filaP=(p,i)=>`<div class="card" style="border-color:#f59e0b"><div class="row"><input data-b="ps|${i}|nombre" value="${esc(p.nombre)}" placeholder="Nombre del plan" style="flex:1"><label style="width:84px">Inicial<input data-b="ps|${i}|ini" data-n="1" type="number" min="0" value="${p.ini??0}"></label><label style="width:84px">Máxima<input data-b="ps|${i}|max" data-n="1" type="number" min="1" value="${p.max}"></label><label style="width:120px">Cuenta atrás (min)<input data-b="ps|${i}|cuenta" data-n="1" type="number" min="0" value="${p.cuenta||0}"></label><button class="btn" data-act="del" data-k="ps" data-i="${i}">✕</button></div>${foto('ps',i,p.img)}
+ <label style="margin-top:6px">Mensaje al llegar a 0 (opcional)<input data-b="ps|${i}|msgCero" value="${esc(p.msgCero||'')}"></label><label style="margin-top:6px">Mensaje al llegar al máximo (opcional)<input data-b="ps|${i}|msgMax" value="${esc(p.msgMax||'')}"></label><label style="margin-top:6px">Mensaje al agotarse el tiempo (opcional)<input data-b="ps|${i}|msgTiempo" value="${esc(p.msgTiempo||'')}"></label><button class="btn" data-act="topl" data-i="${i}" style="margin-top:6px">📚 Guardar en la biblioteca</button></div>`;
+const opts=o=>Object.entries(o).sort((a,b)=>String(a[1].nombre).localeCompare(String(b[1].nombre),'es')).map(([i,x])=>`<option value="${i}">${esc(x.nombre)} (${x.max})</option>`).join('');
+R.villanos=()=>`<section class="card"><h2 class="t">Villanos del evento</h2>${S.vs.map(filaV).join('')||'<p class="est">Aún no hay villanos.</p>'}
+ <div class="row" style="margin-top:6px"><select id="sv" style="flex:1;min-width:150px"><option value="">Elegir de la biblioteca…</option>${opts(lv)}</select><button class="btn" data-act="alv">Añadir</button><button class="btn" data-act="av">+ Crear nuevo</button></div></section>
+<section class="card" style="border-color:#f59e0b"><h2 class="t">Planes del villano</h2><p class="est">Funcionan como un villano más, pero con Amenaza en lugar de vida. No afectan a la victoria ni a la derrota.</p>${S.ps.map(filaP).join('')||'<p class="est">Aún no hay planes.</p>'}
+ <div class="row" style="margin-top:6px"><select id="sp" style="flex:1;min-width:150px"><option value="">Elegir de la biblioteca…</option>${opts(lp)}</select><button class="btn" data-act="alp">Añadir</button><button class="btn" data-act="ap">+ Crear nuevo</button></div></section>
+<div class="row"><button class="btn p" data-act="gvil">Guardar</button><span class="est" id="sm"></span></div><p class="est">Los villanos y planes se copian al evento: cambiarlos aquí no modifica la biblioteca ni otros eventos.</p>`;
 
 const filaA=(a,i)=>`<div class="card row"><label style="width:90px">Minutos<input type="number" min="1" data-b="als|${i}|min" data-n="1" value="${a.min}"></label><label style="flex:1;min-width:160px">Mensaje<input data-b="als|${i}|texto" value="${esc(a.texto)}"></label><button class="btn" data-act="del" data-k="als" data-i="${i}">✕</button></div>`;
 R.avisos=()=>`<section class="card"><h2 class="t">Villano derrotado</h2><label>Mensaje<input id="md" data-s="avisos" value="${esc(cfg.mensajes?.derrotado||MSG_DEF.derrotado)}"></label><p class="est">Escribe {nombre} donde quieras que salga el nombre del villano. Los planes tienen sus mensajes en la pestaña Villanos y planes.</p></section>
@@ -68,80 +85,132 @@ R.avisos=()=>`<section class="card"><h2 class="t">Villano derrotado</h2><label>M
 const NOM={fondo:'Fondo',panel:'Panel',panel2:'Panel oscuro',acento:'Color principal',texto:'Texto',rojo:'Botón −',tinta:'Bordes'};
 R.apariencia=()=>`<section class="card"><h2 class="t">Festividades</h2><p class="est">Colores y adornos (copos, calabazas, confeti…) para cada fiesta.</p><div class="row">${Object.entries(FESTIVOS).map(([n,f])=>`<button class="btn" data-act="fes" data-nm="${n}">${ADORNOS[f.adorno].e[0]} ${n}</button>`).join('')}</div></section>
 <section class="card"><h2 class="t">Temas del juego</h2><div class="row">${Object.keys(PRESETS).map(n=>`<button class="btn" data-act="pre" data-nm="${n}">${n}</button>`).join('')}</div></section>
-<section class="card"><h2 class="t">Mis temas</h2><div id="tl"></div><div class="row" style="margin-top:8px"><input id="tn" placeholder="Nombre del tema" style="flex:1"><button class="btn p" data-act="gt">Guardar tema actual</button></div><p class="est">Guarda los colores y el adorno actuales para reutilizarlos en futuros eventos.</p></section>
+<section class="card"><h2 class="t">Temas guardados</h2><div id="tl"></div><div class="row" style="margin-top:8px"><input id="tn" placeholder="Nombre del tema" style="flex:1"><button class="btn p" data-act="gt">Guardar tema actual</button></div><p class="est">Compartidos con todos los organizadores. Guardan los colores y el adorno actuales.</p></section>
 <section class="card"><h2 class="t">Adorno</h2><select id="ad"><option value="">Sin adornos</option>${Object.entries(ADORNOS).map(([k,x])=>`<option value="${k}" ${S.adorno===k?'selected':''}>${x.nombre}</option>`).join('')}</select></section>
-<section class="card"><h2 class="t">Colores</h2><div class="row">${Object.keys(NOM).map(k=>`<label>${NOM[k]}<input type="color" data-c="${k}" value="${S.tema[k]}"></label>`).join('')}</div><p class="est">Se aplican en directo en todos los móviles y en la pantalla del evento. Esta administración mantiene siempre sus colores.</p></section>
+<section class="card"><h2 class="t">Colores</h2><div class="row">${Object.keys(NOM).map(k=>`<label>${NOM[k]}<input type="color" data-c="${k}" value="${S.tema[k]}"></label>`).join('')}</div><p class="est">Se aplican en directo en los móviles y en la pantalla de este evento. Esta administración mantiene siempre sus colores.</p></section>
 <section class="card"><h2 class="t">Vista previa</h2><div class="pv" id="pv"><div class="cab"><div class="ab">Marvel Champions</div><h1 style="font-size:24px">Mesa 01</h1></div><div class="vg"><div class="v on"><div class="ph">R</div><b>Rhino</b><span class="num">80 PV</span></div><div class="v"><div class="ph">K</div><b>Klaw</b><span class="num">100 PV</span></div></div><div class="bt"><button class="mn">−</button><div class="num" style="font-size:28px">0</div><button class="ms">+</button></div><div class="est" id="pvad"></div></div></section>`;
 W.apariencia=()=>{pv();temasL()};
 const pv=()=>{const e=$('#pv');if(!e)return;for(const[k,v]of Object.entries(S.tema))e.style.setProperty('--'+k,v);const x=ADORNOS[S.adorno];
  e.style.setProperty('--ad-i',x?`"${x.e[0]}"`:'""');e.style.setProperty('--ad-d',x?`"${x.e[1]||x.e[0]}"`:'""');const p=$('#pvad');if(p)p.textContent=x?x.p.join('  '):'Sin adornos'};
-const gtema=()=>{clearTimeout(tmr);tmr=setTimeout(()=>update(ref(db,'config'),clean({tema:S.tema,adorno:S.adorno||null})).catch(()=>{}),300)};
+const gtema=()=>{clearTimeout(tmr);const id=cur;tmr=setTimeout(()=>update(ref(db,'ev/'+id+'/config'),clean({tema:S.tema,adorno:S.adorno||null})).catch(()=>{}),300)};
 function aplica(c,ad){S.tema={...DEF_TEMA,...c};S.adorno=ad||'';document.querySelectorAll('[data-c]').forEach(i=>i.value=S.tema[i.dataset.c]);const sl=$('#ad');if(sl)sl.value=S.adorno;pv();gtema()}
+const puede=x=>rol==='super'||x.creador===me;
 function temasL(){const l=$('#tl');if(!l)return;const k=Object.keys(tms).sort((a,b)=>(tms[b].guardado||0)-(tms[a].guardado||0));
- l.innerHTML=k.length?k.map(i=>{const x=tms[i],c=x.colores||{};return`<div class="card row"><span style="display:flex;gap:3px">${['fondo','panel','acento','texto'].map(n=>`<i style="width:18px;height:18px;border-radius:50%;background:${esc(c[n]||'#000')};border:1px solid #fff5;display:inline-block"></i>`).join('')}</span><b style="flex:1;min-width:100px">${esc(x.nombre)}${x.adorno&&ADORNOS[x.adorno]?' '+ADORNOS[x.adorno].e[0]:''}</b><button class="btn" data-act="at" data-id="${i}">Aplicar</button><button class="btn" data-act="bt" data-id="${i}">✕</button></div>`}).join(''):'<p class="est">Aún no has guardado ningún tema.</p>'}
+ l.innerHTML=k.length?k.map(i=>{const x=tms[i],c=x.colores||{};return`<div class="card row"><span style="display:flex;gap:3px">${['fondo','panel','acento','texto'].map(n=>`<i style="width:18px;height:18px;border-radius:50%;background:${esc(c[n]||'#000')};border:1px solid #fff5;display:inline-block"></i>`).join('')}</span><b style="flex:1;min-width:100px">${esc(x.nombre)}${x.adorno&&ADORNOS[x.adorno]?' '+ADORNOS[x.adorno].e[0]:''}</b><button class="btn" data-act="at" data-id="${i}">Aplicar</button>${puede(x)?`<button class="btn" data-act="bt" data-id="${i}">✕</button>`:''}</div>`}).join(''):'<p class="est">Aún no hay temas guardados.</p>'}
 
-R.mesas=()=>`<section class="card np"><h2 class="t">Entrar en una mesa</h2><p class="est">Abre una mesa para comprobar que todo funciona. Solo desde aquí se puede cambiar de mesa.</p><div class="gr">${Array.from({length:+cfg.mesas||8},(_,i)=>`<a class="btn" href="mesa.html?m=${i+1}&admin=1">M${i+1}</a>`).join('')}</div></section>
+R.mesas=()=>`<section class="card np"><h2 class="t">Entrar en una mesa</h2><p class="est">Abre una mesa para comprobar que todo funciona. Solo desde aquí se puede cambiar de mesa.</p><div class="gr">${Array.from({length:+cfg.mesas||8},(_,i)=>`<a class="btn" href="mesa.html?e=${cur}&m=${i+1}&admin=1">M${i+1}</a>`).join('')}</div></section>
 <section class="card"><h2 class="t">Códigos QR</h2><div class="row np"><button class="btn p" data-act="qv">Ver / generar QR</button><button class="btn" data-act="qn">Regenerar todos</button><button class="btn" onclick="print()">Imprimir</button></div><div class="qg" id="qg" style="margin-top:10px"></div></section>
-<section class="card np"><h2 class="t">Historial</h2><div id="hs"></div></section>`;
+<section class="card np"><h2 class="t">Historial de este evento</h2><div id="hs"></div></section>`;
 W.mesas=()=>hist();
 function hist(){const l=$('#hs');if(!l)return;const k=Object.keys(his).sort((a,b)=>his[b].fecha-his[a].fecha);
  l.innerHTML=k.length?k.map(i=>{const h=his[i],rk=Object.values(h.ranking||{});return`<details class="card"><summary><b>${new Date(h.fecha).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'})}</b> · ${esc(h.titulo)} · ${esc((h.resultado||'').toUpperCase())}${h.usado!=null?' · '+durTxt(h.usado):''}</summary>${rk.map((r,j)=>`<p>${j+1}. Mesa ${pad(r.mesa)} — ${r.danio} daño, ${r.cura} cura, ${r.golpes} golpes${(r.amSube||r.amBaja)?`, amenaza −${r.amBaja||0}/+${r.amSube||0}`:''}${h.ultimoGolpe==r.mesa?' · golpe final':''}<br><small>${Object.values(r.heroes||{}).map(x=>esc(x.nombre)).join(', ')}</small></p>`).join('')||'<p class="est">Sin estadísticas</p>'}<div class="row"><button class="btn p" data-act="hi" data-id="${i}" data-f="img">Imagen</button><button class="btn" data-act="hi" data-id="${i}" data-f="pdf">PDF</button><button class="btn" data-act="hd" data-id="${i}">Borrar</button></div></details>`}).join(''):'<p class="est">El historial está vacío.</p>'}
+/* ---------- biblioteca común ---------- */
+const filaL=(k,id,x)=>{const ok=puede(x)||!x.creador&&rol==='super',pl=k==='lp',d=ok?'':'disabled';
+ return`<div class="card" ${pl?'style="border-color:#f59e0b"':''}><div class="row"><input data-b="${k}|${id}|nombre" value="${esc(x.nombre)}" style="flex:1" ${d}>${pl?`<label style="width:84px">Inicial<input data-b="${k}|${id}|ini" data-n="1" type="number" value="${x.ini??0}" ${d}></label><label style="width:110px">Cuenta (min)<input data-b="${k}|${id}|cuenta" data-n="1" type="number" value="${x.cuenta||0}" ${d}></label>`:''}<label style="width:84px">${pl?'Máxima':'Vida'}<input data-b="${k}|${id}|max" data-n="1" type="number" value="${x.max}" ${d}></label></div>${x.img?`<img class="th" src="${x.img}" style="margin-top:6px">`:''}
+ ${ok?`<label>Foto<input type="file" accept="image/*" data-img="${k}|${id}"></label>`:'<p class="est">Creado por otro organizador (solo lectura)</p>'}${pl?`<label>Mensaje a 0<input data-b="${k}|${id}|msgCero" value="${esc(x.msgCero||'')}" ${d}></label><label>Mensaje al máximo<input data-b="${k}|${id}|msgMax" value="${esc(x.msgMax||'')}" ${d}></label><label>Mensaje al agotarse el tiempo<input data-b="${k}|${id}|msgTiempo" value="${esc(x.msgTiempo||'')}" ${d}></label>`:''}
+ ${ok?`<div class="row" style="margin-top:6px"><button class="btn p" data-act="gl" data-k="${k}" data-id="${id}">Guardar</button><button class="btn" data-act="bl" data-k="${k}" data-id="${id}">Borrar</button></div>`:''}</div>`};
+const lista=(k,o)=>Object.keys(o).sort((a,b)=>String(o[a].nombre).localeCompare(String(o[b].nombre),'es')).map(i=>filaL(k,i,o[i])).join('')||'<p class="est">Aún no hay elementos.</p>';
+R.biblioteca=()=>`<section class="card"><h2 class="t">Villanos comunes</h2><p class="est">Biblioteca compartida por todos los organizadores. Se añaden a un evento desde «Villanos y planes». Solo puedes editar lo que has creado tú.</p><div id="lvl">${lista('lv',S.lv)}</div></section>
+<section class="card" style="border-color:#f59e0b"><h2 class="t">Planes comunes</h2><div id="lpl">${lista('lp',S.lp)}</div></section>
+<section class="card"><h2 class="t">Héroes</h2><p class="est">Sube la foto de cada héroe. Las mesas los eligen por nombre. Si falta alguno, añádelo aquí.</p><div class="row"><input id="hn" placeholder="Nuevo héroe" style="flex:1"><button class="btn" data-act="ha">Añadir</button></div><input id="hb" placeholder="Buscar héroe..." style="margin:8px 0"><div id="hl"></div></section>`;
+W.biblioteca=()=>her();
+function bib(){if(S.sucio.biblioteca)return;S.lv=clone(lv);S.lp=clone(lp);const a=$('#lvl'),b=$('#lpl');if(a)a.innerHTML=lista('lv',S.lv);if(b)b.innerHTML=lista('lp',S.lp)}
+function her(){const l=$('#hl');if(!l)return;const f=slug($('#hb').value||'');
+ l.innerHTML=[...new Set([...HEROES,...Object.values(ext)])].sort((a,b)=>a.localeCompare(b,'es')).filter(n=>slug(n).includes(f)).map(n=>{const s=slug(n),im=himg[s];
+ return`<div class="card row"><span class="hh" style="border:0;padding:0;font-size:1.6em">${im?`<img src="${im}">`:`<b>${esc(n[0])}</b>`}</span><b style="flex:1;min-width:110px">${esc(n)}</b><label style="width:150px"><input type="file" accept="image/*" data-h="${s}"></label>${im?`<button class="btn" data-act="hq" data-id="${s}">Quitar foto</button>`:''}${ext[s]?`<button class="btn" data-act="hr" data-id="${s}">✕</button>`:''}</div>`}).join('')}
+/* ---------- organizadores (solo administrador general) ---------- */
+R.org=()=>{const P=Object.entries(sol).filter(([u])=>!org[u]),O=Object.entries(org);
+ return`<section class="card"><h2 class="t">Solicitudes pendientes</h2>${P.map(([u,x])=>`<div class="card row"><b style="flex:1;min-width:120px">${esc(x.nombre||'(sin nombre)')}<br><small>${esc(x.email)}</small></b><button class="btn p" data-act="apr" data-id="${u}">Aprobar</button><button class="btn" data-act="rej" data-id="${u}">Rechazar</button></div>`).join('')||'<p class="est">No hay solicitudes.</p>'}<p class="est">Tus amigos crean su cuenta desde esta misma página («Crear cuenta de organizador») y aparecen aquí para que las apruebes.</p></section>
+<section class="card"><h2 class="t">Organizadores</h2>${O.map(([u,x])=>`<div class="card row"><b style="flex:1;min-width:120px">${esc(x.nombre||x.email)}<br><small>${esc(x.email)} · ${Object.values(idx).filter(e=>e.dueno===u).length} eventos</small></b><button class="btn" data-act="qac" data-id="${u}">Quitar acceso</button></div>`).join('')||'<p class="est">Aún no hay organizadores.</p>'}</section>
+${legacy&&!idx.principal?`<section class="card" style="border-color:#f59e0b"><h2 class="t">Migrar datos de la versión 1.x</h2><p class="est">Se han encontrado datos del evento anterior. Al migrarlos se convierten en el evento «principal» (tus QR ya impresos seguirán funcionando), los eventos guardados pasan a ser eventos y tus villanos y planes se añaden a la biblioteca.</p><button class="btn p" data-act="mig">Migrar ahora</button><p id="mm" class="est"></p></section>`:''}`};
+function orgV(){const t=$('#tp');if(t&&tab==='org')t.innerHTML=R.org()}
+async function migrar(){const mm=t=>{const e=$('#mm');if(e)e.textContent=t};if(!confirm('¿Migrar los datos de la versión anterior al evento «principal»?'))return;
+ try{mm('Migrando…');const g=async p=>(await get(ref(db,p))).val(),N=['config','danio','stats','mesas','claves','historial','eventos'],V=await Promise.all(N.map(g)),D=Object.fromEntries(N.map((k,i)=>[k,V[i]])),Wt={};
+  await set(ref(db,'indice/principal'),{nombre:D.config?.titulo||'Evento principal',dueno:me,duenoEmail:myEmail,creado:Date.now()});
+  for(const k of ['config','danio','stats','mesas','claves','historial'])if(D[k]!=null)Wt['ev/principal/'+k]=D[k];
+  const fuentes=[D.config];
+  for(const[id,e]of Object.entries(D.eventos||{})){const nid='m'+id;fuentes.push(e);
+   await set(ref(db,'indice/'+nid),{nombre:e.nombre||'Evento guardado',dueno:me,duenoEmail:myEmail,creado:e.guardado||Date.now()});
+   Wt['ev/'+nid+'/config']={titulo:e.titulo,mesas:e.mesas,duracion:e.duracion,villanos:e.villanos||[],planes:e.planes||[],alarmas:e.alarmas||[],mensajes:e.mensajes||null,tema:e.tema||null,adorno:e.adorno||null}}
+  const vis=new Set(Object.values(lv).map(x=>slug(x.nombre))),pis=new Set(Object.values(lp).map(x=>slug(x.nombre)));
+  for(const c of fuentes){for(const v of c?.villanos||[])if(!vis.has(slug(v.nombre))){vis.add(slug(v.nombre));Wt['biblioteca/villanos/'+rid()]={nombre:v.nombre,max:v.max,img:v.img||'',creador:me,creado:Date.now()}}
+   for(const p of c?.planes||[])if(!pis.has(slug(p.nombre))){pis.add(slug(p.nombre));Wt['biblioteca/planes/'+rid()]={nombre:p.nombre,ini:p.ini||0,max:p.max,img:p.img||'',msgCero:p.msgCero||'',msgMax:p.msgMax||'',cuenta:p.cuenta||0,msgTiempo:p.msgTiempo||'',creador:me,creado:Date.now()}}}
+  await update(ref(db),clean(Wt));legacy=false;orgV();mm('Migración completada ✔')}catch(e){mm('No se pudo migrar: '+(e.message||e))}}
 /* ---------- acciones ---------- */
 function img(f,mx,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/webp',.78))};im.src=r.result};r.readAsDataURL(f)}
-async function reset(){await Promise.all(['danio','stats','mesas'].map(k=>remove(ref(db,k))));await update(ref(db,'config'),{endsAt:null,pausado:null,restante:null})}
+const elapsedNow=()=>{const T=tiempo(cfg,dn,st),tot=(cfg.duracion||135)*60000;return T.est==='espera'?0:Math.max(0,tot-T.ms)};
+async function reset(){await Promise.all(['danio','stats','mesas'].map(k=>remove(EV(k))));await update(EV('config'),{endsAt:null,pausado:null,restante:null,cp:null})}
 const snap=()=>{const E=estado(cfg,dn,st);return clean({fecha:Date.now(),titulo:cfg.titulo||'',resultado:E.tipo,ultimoGolpe:E.mesa||null,duracion:cfg.duracion||0,usado:tiempo(cfg,dn,st).usado,tema:cfg.tema||null,adorno:cfg.adorno||null,
  villanos:(cfg.villanos||[]).map(v=>({nombre:v.nombre,max:v.max,hp:vida(cfg,dn,v),img:v.img||''})),planes:(cfg.planes||[]).map(p=>({nombre:p.nombre,max:p.max,valor:amenaza(dn,p),img:p.img||''})),ranking:ranking(st,ms)})};
-const archivar=()=>set(ref(db,'historial/h'+Date.now().toString(36)),snap());
+const archivar=()=>set(EV('historial/h'+Date.now().toString(36)),snap());
 async function ajustar(id,val){const x=items().find(i=>i.id===id);if(!x||val===''||isNaN(+val))return;const T=Math.max(0,Math.min(x.max,Math.round(+val))),base=x.t==='v'?x.max:(+x.ini||0),otros=Object.keys(dn).filter(m=>m!=='_admin').reduce((s,m)=>s+(dn[m]?.[id]||0),0);
- await set(ref(db,'danio/_admin/'+id),T-base-otros);await set(ref(db,'stats/_admin/ult'),serverTimestamp())}
-async function qrs(regen){const n=+cfg.mesas||8,cl=(await get(ref(db,'claves'))).val()||{},up={};
+ await set(EV('danio/_admin/'+id),T-base-otros);await set(EV('stats/_admin/ult'),serverTimestamp())}
+async function qrs(regen){const n=+cfg.mesas||8,cl=(await get(EV('claves'))).val()||{},up={};
  for(let i=1;i<=n;i++)if(regen||!cl[i]){cl[i]=[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');up[i]=cl[i]}
- if(Object.keys(up).length)await update(ref(db,'claves'),up);
+ if(Object.keys(up).length)await update(EV('claves'),up);
  const g=$('#qg'),base=new URL('mesa.html',location.href).href;g.innerHTML='';
- for(let i=1;i<=n;i++){const d=document.createElement('div');d.className='card';d.innerHTML=`<b class="t">Mesa ${pad(i)}</b><div class="qr"></div>`;g.appendChild(d);new QRCode(d.querySelector('.qr'),{text:`${base}?m=${i}&k=${cl[i]}`,width:150,height:150})}}
-async function exportar(id,f){const h=his[id],m=await import('./informe.js?v=1.1.0'),V=o=>Object.values(o||{});
+ for(let i=1;i<=n;i++){const d=document.createElement('div');d.className='card';d.innerHTML=`<b class="t">Mesa ${pad(i)}</b><div class="qr"></div>`;g.appendChild(d);new QRCode(d.querySelector('.qr'),{text:`${base}?e=${cur}&m=${i}&k=${cl[i]}`,width:150,height:150})}}
+async function exportar(id,f){const h=his[id],m=await import('./informe.js?v=2.1.0'),V=o=>Object.values(o||{});
  const c=await m.informe({...h,villanos:V(h.villanos),planes:V(h.planes),ranking:V(h.ranking).map(r=>({...r,heroes:V(r.heroes)}))}),n='estadisticas-'+slug(h.titulo||'evento')+'-'+new Date(h.fecha).toISOString().slice(0,10);
  f==='pdf'?await m.pdf(c,n):await m.imagen(c,n)}
+async function nuevoEv(dup){const n=prompt(dup?'Nombre de la copia:':'Nombre del nuevo evento:',dup?(cfg.titulo||'')+' (copia)':'');if(!n||!n.trim())return;const id='e'+rid();
+ await set(ref(db,'indice/'+id),{nombre:n.trim(),dueno:me,duenoEmail:myEmail,creado:Date.now()});
+ const b=dup?(({endsAt,pausado,restante,cp,...r})=>r)(cfg):{mesas:8,duracion:135};await set(ref(db,'ev/'+id+'/config'),clean({...b,titulo:n.trim()}));
+ cur=id;curSub=id;idx={...idx,[id]:{nombre:n.trim(),dueno:me,duenoEmail:myEmail,creado:Date.now()}};subEv(id);barra();mostrar(tab==='biblioteca'||tab==='org'?'directo':tab)}
 document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.b){const[k,i,f]=t.dataset.b.split('|');S[k][i][f]=t.dataset.n?Math.max(0,+t.value||0):t.value;suc(tab)}
  else if(t.dataset.s)suc(t.dataset.s);else if(t.id==='hb')her();else if(t.dataset.c){S.tema[t.dataset.c]=t.value;pv();gtema()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id==='ad'){S.adorno=t.value;pv();gtema();return}
+ if(t.id==='evs'){cur=t.value;curSub=cur;subEv(cur);barra();return}
  if(t.dataset.img&&t.files[0]){const[k,i]=t.dataset.img.split('|');img(t.files[0],300,u=>{S[k][i].img=u;suc(tab);mostrar(tab)})}
  else if(t.dataset.h&&t.files[0])img(t.files[0],200,u=>set(ref(db,'heroesImg/'+t.dataset.h),u))});
 document.addEventListener('click',async e=>{const tb=e.target.closest('[data-tab]');if(tb){mostrar(tb.dataset.tab);return}
  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,D=b.dataset;
  try{
- if(a==='so')signOut(auth);
- else if(a==='ini'){await update(ref(db,'config'),{endsAt:ahora()+(cfg.duracion||135)*60000,pausado:null,restante:null});m1('Temporizador iniciado')}
- else if(a==='pau'){const Rl=reloj(cfg);if(Rl.est==='pausa'){await update(ref(db,'config'),{pausado:null,restante:null,endsAt:ahora()+Rl.ms});m1('Evento reanudado')}else if(Rl.est==='jugando'){await update(ref(db,'config'),{pausado:true,restante:Rl.ms,endsAt:null});m1('Evento en pausa')}else m1('Inicia primero el temporizador')}
+ if(a==='so'){await signOut(auth)}
+ else if(a==='rcp'){const u=auth.currentUser;if(u){limpiar();rol=await calcRol(u);me=u.uid;if(rol)arranca();else pend(u)}}
+ else if(a==='evn')await nuevoEv(false);
+ else if(a==='evd'){if(cur)await nuevoEv(true)}
+ else if(a==='evx'){if(cur&&confirm('¿Eliminar el evento «'+(idx[cur]?.nombre||'')+'» con todos sus datos y estadísticas? No se puede deshacer.')){const id=cur;await remove(ref(db,'ev/'+id));await remove(ref(db,'indice/'+id));delete idx[id];cur=null;curSub='';elegir();barra();mostrar(tab)}}
+ else if(a==='cpl'){const u=new URL('index.html?e='+cur,location.href).href;try{await navigator.clipboard.writeText(u);const m=$('#m5');if(m)m.textContent='Enlace copiado ✔'}catch(x){prompt('Copia este enlace:',u)}}
+ else if(a==='ini'){await update(EV('config'),{endsAt:ahora()+(cfg.duracion||135)*60000,pausado:null,restante:null,cp:null});m1('Temporizador iniciado')}
+ else if(a==='pau'){const Rl=reloj(cfg);if(Rl.est==='pausa'){await update(EV('config'),{pausado:null,restante:null,endsAt:ahora()+Rl.ms});m1('Evento reanudado')}else if(Rl.est==='jugando'){await update(EV('config'),{pausado:true,restante:Rl.ms,endsAt:null});m1('Evento en pausa')}else m1('Inicia primero el temporizador')}
  else if(a==='arc'){await archivar();m1('Archivado en el historial ✔')}
- else if(a==='nue'){if(!confirm('Nuevo evento: la vida de los villanos y la amenaza vuelven al inicio y se borran las estadísticas y los héroes de las mesas. ¿Continuar?'))return;
-  if(ranking(st,ms).length&&confirm('Pulsa Aceptar para archivar antes el resultado en el historial, o Cancelar para continuar sin archivarlo.'))await archivar();await reset();m1('Nuevo evento listo')}
+ else if(a==='nue'){if(!confirm('Reiniciar evento: la vida de los villanos y la amenaza vuelven al inicio y se borran las estadísticas y los héroes de las mesas. ¿Continuar?'))return;
+  if(ranking(st,ms).length&&confirm('Pulsa Aceptar para archivar antes el resultado en el historial, o Cancelar para continuar sin archivarlo.'))await archivar();await reset();m1('Evento reiniciado')}
+ else if(a==='ptp'){const c=cfg.cp?.[D.id]||{},el=elapsedNow();await update(EV('config/cp/'+D.id),c.p!=null?{base:(+c.base||0)+(el-c.p),p:null}:{base:+c.base||0,p:el})}
+ else if(a==='ptr'){await set(EV('config/cp/'+D.id),{base:elapsedNow()})}
  else if(a==='aj'){const i=document.querySelector(`[data-aj="${D.id}"]`);if(i.value==='')return alert('Escribe un valor.');await ajustar(D.id,i.value);i.value=''}
  else if(a==='rev')await ajustar(D.id,items().find(x=>x.id===D.id).max);
- else if(a==='gev')await upd({titulo:$('#ti').value,mesas:+$('#me').value||8,duracion:+$('#du').value||135});
- else if(a==='gu'){const n=$('#en').value.trim();if(!n)return;await set(ref(db,'eventos/e'+Date.now().toString(36)),clean({nombre:n,titulo:cfg.titulo||'',mesas:cfg.mesas||8,duracion:cfg.duracion||135,villanos:cfg.villanos||[],planes:cfg.planes||[],alarmas:cfg.alarmas||[],mensajes:cfg.mensajes||null,tema:cfg.tema||S.tema,adorno:cfg.adorno||null,guardado:Date.now()}));$('#en').value=''}
- else if(a==='lc'){const v=evs[D.id];if(!v||!confirm('Se cargará "'+v.nombre+'" como evento activo; se borrarán la vida, las estadísticas y los héroes de las mesas. ¿Continuar?'))return;
-  await reset();reinit=true;await set(ref(db,'config'),clean({titulo:v.titulo,mesas:v.mesas,duracion:v.duracion,villanos:v.villanos||[],planes:v.planes||[],alarmas:v.alarmas||[],mensajes:v.mensajes||null,tema:v.tema,adorno:v.adorno||null}))}
- else if(a==='lb'){if(confirm('¿Borrar "'+evs[D.id].nombre+'" de la lista?'))remove(ref(db,'eventos/'+D.id))}
- else if(a==='av'){S.vs.push({id:'v'+Date.now().toString(36),nombre:'Nuevo villano',max:100,img:''});suc(tab);mostrar(tab)}
- else if(a==='ap'){S.ps.push({id:'p'+Date.now().toString(36),nombre:'Nuevo plan',ini:10,max:20,img:'',msgCero:'',msgMax:''});suc(tab);mostrar(tab)}
+ else if(a==='gev'){const t=$('#ti').value.trim();await upd({titulo:t,mesas:+$('#me').value||8,duracion:+$('#du').value||135});if(t)await update(ref(db,'indice/'+cur),{nombre:t})}
+ else if(a==='av'){S.vs.push({id:'v'+rid(),nombre:'Nuevo villano',max:100,img:''});suc(tab);mostrar(tab)}
+ else if(a==='ap'){S.ps.push({id:'p'+rid(),nombre:'Nuevo plan',ini:10,max:20,img:'',msgCero:'',msgMax:'',cuenta:0,msgTiempo:''});suc(tab);mostrar(tab)}
+ else if(a==='alv'){const x=lv[$('#sv').value];if(!x)return;S.vs.push({id:'v'+rid(),nombre:x.nombre,max:x.max,img:x.img||''});suc(tab);mostrar(tab)}
+ else if(a==='alp'){const x=lp[$('#sp').value];if(!x)return;S.ps.push({id:'p'+rid(),nombre:x.nombre,ini:x.ini||0,max:x.max,img:x.img||'',msgCero:x.msgCero||'',msgMax:x.msgMax||'',cuenta:x.cuenta||0,msgTiempo:x.msgTiempo||''});suc(tab);mostrar(tab)}
+ else if(a==='tolv'){const v=S.vs[+D.i];await set(ref(db,'biblioteca/villanos/v'+rid()),clean({nombre:v.nombre,max:v.max,img:v.img||'',creador:me,creado:Date.now()}));b.textContent='✔ Guardado en la biblioteca'}
+ else if(a==='topl'){const p=S.ps[+D.i];await set(ref(db,'biblioteca/planes/p'+rid()),clean({nombre:p.nombre,ini:p.ini||0,max:p.max,img:p.img||'',msgCero:p.msgCero||'',msgMax:p.msgMax||'',cuenta:p.cuenta||0,msgTiempo:p.msgTiempo||'',creador:me,creado:Date.now()}));b.textContent='✔ Guardado en la biblioteca'}
  else if(a==='aa'){S.als.push({min:60,texto:'¡Daos prisa! Ya queda poco tiempo.'});suc(tab);mostrar(tab)}
  else if(a==='del'){S[D.k].splice(+D.i,1);suc(tab);mostrar(tab)}
  else if(a==='gvil')await upd({villanos:S.vs.filter(v=>v.nombre.trim()),planes:S.ps.filter(p=>p.nombre.trim()).map(p=>({...p,ini:Math.min(+p.ini||0,p.max)}))});
  else if(a==='gal')await upd({alarmas:S.als.filter(x=>x.texto.trim()),mensajes:{derrotado:$('#md').value.trim()||MSG_DEF.derrotado}});
+ else if(a==='gl'){const x=S[D.k][D.id],path='biblioteca/'+(D.k==='lv'?'villanos':'planes')+'/'+D.id;await set(ref(db,path),clean({...x,creador:x.creador||me}));S.sucio.biblioteca=0;marcar();b.textContent='✔ Guardado'}
+ else if(a==='bl'){if(confirm('¿Borrar de la biblioteca? Los eventos que ya lo usan no se ven afectados.'))await remove(ref(db,'biblioteca/'+(D.k==='lv'?'villanos':'planes')+'/'+D.id))}
  else if(a==='ha'){const n=$('#hn').value.trim();if(n){await set(ref(db,'heroesExtra/'+slug(n)),n);$('#hn').value=''}}
  else if(a==='hq')remove(ref(db,'heroesImg/'+D.id));
  else if(a==='hr'){if(confirm('¿Quitar este héroe de la lista?')){remove(ref(db,'heroesExtra/'+D.id));remove(ref(db,'heroesImg/'+D.id))}}
  else if(a==='fes')aplica(FESTIVOS[D.nm].colores,FESTIVOS[D.nm].adorno);
  else if(a==='pre')aplica(PRESETS[D.nm],'');
  else if(a==='at'){const x=tms[D.id];if(x)aplica(x.colores,x.adorno)}
- else if(a==='gt'){const n=$('#tn').value.trim();if(!n)return alert('Escribe un nombre para el tema.');await set(ref(db,'temas/t'+Date.now().toString(36)),clean({nombre:n,colores:S.tema,adorno:S.adorno||null,guardado:Date.now()}));$('#tn').value=''}
- else if(a==='bt'){if(confirm('¿Borrar el tema "'+tms[D.id].nombre+'"?'))remove(ref(db,'temas/'+D.id))}
+ else if(a==='gt'){const n=$('#tn').value.trim();if(!n)return alert('Escribe un nombre para el tema.');await set(ref(db,'temas/t'+rid()),clean({nombre:n,colores:S.tema,adorno:S.adorno||null,guardado:Date.now(),creador:me}));$('#tn').value=''}
+ else if(a==='bt'){if(confirm('¿Borrar el tema «'+tms[D.id].nombre+'»?'))remove(ref(db,'temas/'+D.id))}
  else if(a==='qv')await qrs(false);
  else if(a==='qn'){if(confirm('Los QR antiguos dejarán de servir para nuevas conexiones. ¿Continuar?'))await qrs(true)}
  else if(a==='hi'){b.disabled=true;try{await exportar(D.id,D.f)}finally{b.disabled=false}}
- else if(a==='hd'){if(confirm('¿Borrar este registro?'))remove(ref(db,'historial/'+D.id))}
+ else if(a==='hd'){if(confirm('¿Borrar este registro?'))remove(EV('historial/'+D.id))}
+ else if(a==='apr'){const x=sol[D.id];await set(ref(db,'organizadores/'+D.id),{email:x.email,nombre:x.nombre||'',creado:Date.now()});await remove(ref(db,'solicitudes/'+D.id))}
+ else if(a==='rej'){await remove(ref(db,'solicitudes/'+D.id))}
+ else if(a==='qac'){if(confirm('¿Quitar el acceso a este organizador? Sus eventos se conservan pero no podrá entrar.'))await remove(ref(db,'organizadores/'+D.id))}
+ else if(a==='mig')await migrar();
  }catch(x){alert('No se pudo completar la acción. Comprueba que has publicado las reglas nuevas.')}});
-</script>
-<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}))</script></body></html>
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script></body></html>
