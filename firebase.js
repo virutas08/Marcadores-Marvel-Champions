@@ -68,8 +68,8 @@ export function vigilante(cb){let prev=null,fired=null,prevP=null,prevT=null;
   al.forEach(a=>{if(E.tipo==="victoria")return;const id=a.min+"|"+a.texto,past=(R.est==="jugando"||R.est==="pausa")&&R.ms<=a.min*60000;
    if(!past){fired.delete(id);return}
    if(!fired.has(id)){fired.add(id);if(!first)cb({k:"alarma",a,ms:R.ms})}})}}
-export const VERSION="2.1.0";
-export const SPLASH='<div class="splash"><img src="logo.webp?v=2.1.0" alt=""><p class="est">Conectando…</p></div>';
+export const VERSION="2.2.0";
+export const SPLASH='<div class="splash"><img src="logo.webp?v=2.2.0" alt=""><p class="est">Conectando…</p></div>';
 export const FESTIVOS={
  "Navidad":{adorno:"navidad",colores:{fondo:"#0b2418",panel:"#143c29",panel2:"#092719",acento:"#d8aa60",texto:"#f6e2b1",rojo:"#c83e43",tinta:"#241a13"}},
  "Halloween":{adorno:"halloween",colores:{fondo:"#130a1c",panel:"#2a1540",panel2:"#160b24",acento:"#ff8a1f",texto:"#f4e6ff",rojo:"#c0392b",tinta:"#0a0510"}},

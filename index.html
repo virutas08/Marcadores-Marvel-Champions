@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2.1.0"><link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=2.1.0"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2.1.0"><meta name="theme-color" content="#ec1d24"><title>Marvel Champions · Panel del evento</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=2.1.0"></head>
-<body><main class="panel tv" id="app"><div class="splash"><img src="logo.webp?v=2.1.0" alt=""><p class="est">Conectando…</p></div></main><div id="ov"></div><canvas id="cf"></canvas>
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2.2.0"><link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=2.2.0"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2.2.0"><meta name="theme-color" content="#ec1d24"><title>Marvel Champions · Panel del evento</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=2.2.0"></head>
+<body><main class="panel tv" id="app"><div class="splash"><img src="logo.webp?v=2.2.0" alt=""><p class="est">Conectando…</p></div></main><div id="ov"></div><canvas id="cf"></canvas>
 <script type="module">
-import {db,ref,onValue,aplicarTema,esc,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,MSG_DEF,vigilante,pitido,tiempo,durTxt,aplicarAdorno,SPLASH,planTiempo} from './firebase.js?v=2.1.0';
+import {db,ref,onValue,aplicarTema,esc,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,MSG_DEF,vigilante,pitido,tiempo,durTxt,aplicarAdorno,SPLASH,planTiempo} from './firebase.js?v=2.2.0';
 const E=new URLSearchParams(location.search).get('e')||'principal';
 let cfg=null,dn={},st={},ms={},cerr=false,prev='',listo={c:0,d:0},anu='',anuT;
 const app=document.getElementById('app'),ov=document.getElementById('ov'),pad=n=>String(n).padStart(2,'0');

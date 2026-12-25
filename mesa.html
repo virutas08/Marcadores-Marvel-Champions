@@ -1,8 +1,8 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2.1.0"><link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=2.1.0"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2.1.0"><meta name="theme-color" content="#ec1d24"><title>Marvel Champions · Mesa</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=2.1.0"></head>
-<body><main class="panel" id="app"><div class="splash"><img src="logo.webp?v=2.1.0" alt=""><p class="est">Conectando…</p></div></main><footer class="cr" id="cr"></footer>
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2.2.0"><link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=2.2.0"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2.2.0"><meta name="theme-color" content="#ec1d24"><title>Marvel Champions · Mesa</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=2.2.0"></head>
+<body><main class="panel" id="app"><div class="splash"><img src="logo.webp?v=2.2.0" alt=""><p class="est">Conectando…</p></div></main><footer class="cr" id="cr"></footer>
 <script type="module">
-import {auth,db,ref,onValue,set,update,increment,serverTimestamp,signInAnonymously,aplicarTema,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,HEROES,ASPECTOS,MSG_DEF,vigilante,pitido,aviso,tiempo,durTxt,aplicarAdorno,SPLASH,VERSION,planTiempo} from './firebase.js?v=2.1.0';
+import {auth,db,ref,onValue,set,update,increment,serverTimestamp,signInAnonymously,aplicarTema,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,HEROES,ASPECTOS,MSG_DEF,vigilante,pitido,aviso,tiempo,durTxt,aplicarAdorno,SPLASH,VERSION,planTiempo} from './firebase.js?v=2.2.0';
 const q=new URLSearchParams(location.search),M=q.get('m'),E=q.get('e')||'principal',K=q.get('k'),ADM=q.get('admin')==='1',app=document.getElementById('app');
 let cfg=null,dn={},st={},ms={},ext={},sel=null,delta=0,sendAt=0,sending=false,failed=false,pausa=false,plLock=false,plAg=false,pk='',msg='',warn='',ok=false,ed=null,ult='',listo={c:0,d:0},lib=null,inf=null;
 const clean=o=>JSON.parse(JSON.stringify(o)),mios=()=>Object.values(ms?.[M]?.heroes||{});
@@ -21,7 +21,7 @@ function tmr(){const T=tiempo(cfg,dn,st),l=T.est==='pausa'?'En pausa':T.est==='e
 const tl=()=>{const T=tiempo(cfg,dn,st);return T.usado!=null?`<p class="ab">Tiempo empleado: ${durTxt(T.usado)}</p>`:''};
 const datos=()=>{const E=estado(cfg,dn,st);return{titulo:cfg?.titulo,fecha:Date.now(),resultado:E.tipo,ultimoGolpe:E.mesa,usado:tiempo(cfg,dn,st).usado,tema:cfg?.tema,adorno:cfg?.adorno,ranking:ranking(st,ms),
  villanos:(cfg?.villanos||[]).map(v=>({nombre:v.nombre,max:v.max,hp:vida(cfg,dn,v),img:v.img})),planes:(cfg?.planes||[]).map(p=>({nombre:p.nombre,max:p.max,valor:amenaza(dn,p),img:p.img}))}};
-const prep=()=>{if(inf)return;inf=import('./informe.js?v=2.1.0').then(m=>{lib=m;return m.informe(datos())}).catch(()=>{inf=null})};
+const prep=()=>{if(inf)return;inf=import('./informe.js?v=2.2.0').then(m=>{lib=m;return m.informe(datos())}).catch(()=>{inf=null})};
 const miStat=()=>{const r=ranking(st,ms),i=r.findIndex(x=>x.mesa==M),s=st?.[M]||{},hp=(cfg?.planes||[]).length;
  return`<p class="est">Vuestra mesa: ${s.danio||0} de daño · ${s.cura||0} de curación · ${s.golpes||0} golpes${hp?` · amenaza −${s.amBaja||0}/+${s.amSube||0}`:''}${i>=0?' · puesto '+(i+1):''}.</p>
  <div class="row" style="justify-content:center;margin-top:8px"><button class="btn p" data-ex="img">Descargar imagen</button><button class="btn" data-ex="pdf">Descargar PDF</button></div><p class="est" id="exm"></p>`};
@@ -66,7 +66,7 @@ setInterval(()=>{if(!ok)return;tick();if(!ed&&estado(cfg,dn,st).tipo!==ult)draw(
  const t=document.getElementById('tm');if(t)t.textContent=fmt(tiempo(cfg,dn,st).ms);
  document.querySelectorAll('[data-pt]').forEach(el=>{const p=(cfg?.planes||[]).find(x=>x.id===el.dataset.pt),q=p&&planTiempo(cfg,dn,st,p);if(q)el.textContent='⏱ '+fmt(q.ms)+(q.est==='fin'?' · agotado':'')});
  {const k=(cfg?.planes||[]).filter(agot).map(x=>x.id).join();if(k!==pk){pk=k;if(!ed)draw()}}const p=document.getElementById('pb');if(p)p.style.width=on?Math.max(0,(sendAt-Date.now())/20)+'%':'0%'},100);
-document.getElementById('cr').innerHTML='<img src="logo.webp?v=2.1.0" alt="">Creada por Virutas · v'+VERSION;
+document.getElementById('cr').innerHTML='<img src="logo.webp?v=2.2.0" alt="">Creada por Virutas · v'+VERSION;
 (async()=>{try{if(!/^\d{1,3}$/.test(M||''))throw 0;await auth.authStateReady();const u0=auth.currentUser;
  if(ADM&&u0&&!u0.isAnonymous)ok=true;
  else{if(!K)throw 0;const u=(await signInAnonymously(auth)).user;await set(ref(db,'sesiones/'+u.uid),{ev:E,mesa:String(M),key:K});ok=true}}

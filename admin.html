@@ -1,17 +1,20 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2.1.0"><link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=2.1.0"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2.1.0"><meta name="theme-color" content="#ec1d24"><link rel="manifest" href="manifest.webmanifest?v=2.1.0"><title>Marvel Champions · Administración</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=2.1.0">
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2.2.0"><link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=2.2.0"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2.2.0"><meta name="theme-color" content="#ec1d24"><link rel="manifest" href="manifest.webmanifest?v=2.2.0"><title>Marvel Champions · Administración</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=2.2.0">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head>
-<body><main class="panel ad" id="app"><header class="cab np"><div class="ab">Marvel Champions · v<span id="ver"></span></div><h1>Administración</h1></header><div id="c"><div class="splash"><img src="logo.webp?v=2.1.0" alt=""><p class="est">Conectando…</p></div></div></main><footer class="cr" id="cr"></footer>
+<body><main class="panel ad" id="app"><header class="cab np"><div class="ab">Marvel Champions · v<span id="ver"></span></div><h1>Administración</h1></header><div id="c"><div class="splash"><img src="logo.webp?v=2.2.0" alt=""><p class="est">Conectando…</p></div></div></main><footer class="cr" id="cr"></footer>
 <script type="module">
-import {auth,db,ref,onValue,set,get,update,remove,query,orderByChild,equalTo,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,onAuthStateChanged,signOut,PRESETS,DEF_TEMA,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,ahora,HEROES,MSG_DEF,tiempo,durTxt,serverTimestamp,VERSION,FESTIVOS,ADORNOS,planTiempo} from './firebase.js?v=2.1.0';
+import {auth,db,ref,onValue,set,get,update,remove,query,orderByChild,equalTo,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,onAuthStateChanged,signOut,PRESETS,DEF_TEMA,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,ahora,HEROES,MSG_DEF,tiempo,durTxt,serverTimestamp,VERSION,FESTIVOS,ADORNOS,planTiempo} from './firebase.js?v=2.2.0';
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0'),clean=o=>JSON.parse(JSON.stringify(o)),clone=o=>JSON.parse(JSON.stringify(o||{}));
 const S={vs:[],ps:[],als:[],lv:{},lp:{},tema:{},adorno:'',sucio:{}};
-$('#ver').textContent=VERSION;$('#cr').innerHTML='<img src="logo.webp?v=2.1.0" alt="">Creada por Virutas · v'+VERSION;
-let me='',myEmail='',rol='',ready=false,cur=null,curSub='',idx={},org={},sol={},lv={},lp={},tms={},ext={},himg={},legacy=false,cfg={},dn={},st={},ms={},his={},
+$('#ver').textContent=VERSION;$('#cr').innerHTML='<img src="logo.webp?v=2.2.0" alt="">Creada por Virutas · v'+VERSION;
+let me='',myEmail='',rol='',ready=false,cur=null,curSub='',idx={},plIdx={},asg={},asgT={},pa='',org={},sol={},lv={},lp={},tms={},ext={},himg={},legacy=false,cfg={},dn={},st={},ms={},his={},
  tab=(location.hash||'#directo').slice(1),prevTab='',reinit=false,G=[],UE=[],tmr;
 const EVT=['directo','evento','villanos','avisos','apariencia','mesas'],EV=p=>ref(db,'ev/'+cur+'/'+p),rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const pendN=()=>Object.keys(sol).filter(u=>!org[u]).length;
-const TABS=()=>[['directo','🔴 En directo'],['evento','⚙ Evento'],['villanos','👾 Villanos y planes'],['avisos','🔔 Avisos'],['apariencia','🎨 Apariencia'],['mesas','📱 Mesas'],['biblioteca','📚 Biblioteca'],...(rol==='super'?[['org','👥 Organizadores'+(pendN()?' ('+pendN()+')':'')]]:[])];
+const TABS=()=>[['directo','🔴 En directo'],['evento','⚙ Evento'],['villanos','👾 Villanos y planes'],['avisos','🔔 Avisos'],['apariencia','🎨 Apariencia'],['mesas','📱 Mesas'],['biblioteca','📚 Biblioteca'],['plantillas','🗂 Plantillas'],...(rol==='super'?[['org','👥 Organizadores'+(pendN()?' ('+pendN()+')':'')]]:[])];
+const nHeroes=()=>Object.values(ms||{}).reduce((n,m)=>n+Object.values(m?.heroes||{}).length,0);
+const jug=()=>Math.max(1,+cfg.jugadores||1),maxDe=(v,j)=>Math.max(1,Math.round((+v.xj||0)*j));
+const vidaCampo=(k,i,v,d='')=>{const m=v.modo==='jug';return`<select data-bm="${k}|${i}" ${d} title="Cómo se calcula la vida"><option value="jug" ${m?'selected':''}>Vida por jugador</option><option value="man" ${m?'':'selected'}>Vida manual</option></select>`+(m?`<label style="width:100px">Por jugador<input data-b="${k}|${i}|xj" data-n="1" type="number" min="1" value="${v.xj||0}" ${d}></label><span class="est" data-xt="${k}|${i}">= ${maxDe(v,jug())} PV con ${jug()} jugadores</span>`:`<label style="width:100px">Vida total<input data-b="${k}|${i}|max" data-n="1" type="number" min="1" value="${v.max}" ${d}></label>`)};
 const items=()=>[...(cfg.villanos||[]).map(v=>({...v,t:'v'})),...(cfg.planes||[]).map(p=>({...p,t:'p'}))];
 const VACIO='<div class="card">Todavía no tienes ningún evento. Crea el primero con «＋ Nuevo».</div>';
 /* ---------- acceso: entrar, crear cuenta, rol ---------- */
@@ -28,7 +31,8 @@ onAuthStateChanged(auth,async u=>{limpiar();if(!u||u.isAnonymous){login();return
 function arranca(){const O=(p,f)=>G.push(onValue(ref(db,p),s=>f(s.val()),()=>{})),a=(t,f)=>()=>{if(ready&&tab===t)f()};
  G.push(onValue(rol==='super'?ref(db,'indice'):query(ref(db,'indice'),orderByChild('dueno'),equalTo(me)),s=>{idx=s.val()||{};elegir();if(ready){barra();nav()}},()=>{idx={};elegir()}));
  O('biblioteca/villanos',v=>{lv=v||{};a('biblioteca',bib)();a('villanos',()=>{})()});O('biblioteca/planes',v=>{lp=v||{};a('biblioteca',bib)()});
- O('temas',v=>{tms=v||{};a('apariencia',temasL)()});O('heroesExtra',v=>{ext=v||{};a('biblioteca',her)()});O('heroesImg',v=>{himg=v||{};a('biblioteca',her)()});
+ O('temas',v=>{tms=v||{};a('apariencia',temasL)()});
+ if(rol==='super')O('plantillasIdx',v=>{plIdx=v||{};plV()});else{O('asignadas/'+me,v=>{asg=v||{};plV()});O('asignadas/todos',v=>{asgT=v||{};plV()})}O('heroesExtra',v=>{ext=v||{};a('biblioteca',her)()});O('heroesImg',v=>{himg=v||{};a('biblioteca',her)()});
  if(rol==='super'){O('organizadores',v=>{org=v||{};a('org',orgV)();nav()});O('solicitudes',v=>{sol=v||{};a('org',orgV)();nav()});get(ref(db,'config')).then(s=>{legacy=s.exists();a('org',orgV)()}).catch(()=>{})}
  onImg(a('directo',dirVals));shell()}
 function elegir(){const ids=Object.keys(idx),sv=localStorage.getItem('mc-ev');if(!ids.includes(cur))cur=ids.includes(sv)?sv:(ids[0]||null);if(cur!==curSub){curSub=cur;subEv(cur)}}
@@ -63,11 +67,11 @@ function dirVals(){const rs=$('#rs');if(!rs)return;const E=estado(cfg,dn,st),Rl=
  const bp=$('#bp');if(bp)bp.textContent=Rl.est==='pausa'?'Reanudar':'Pausar'}
 setInterval(()=>{if(ready&&tab==='directo'&&cur)dirVals()},1000);
 
-R.evento=()=>`<section class="card"><h2 class="t">Datos del evento</h2><label>Título<input id="ti" data-s="evento" value="${esc(cfg.titulo||idx[cur]?.nombre||'')}"></label><div class="row" style="margin-top:8px"><label>Mesas<input id="me" data-s="evento" type="number" min="1" value="${cfg.mesas||8}"></label><label>Duración (min)<input id="du" data-s="evento" type="number" min="1" value="${cfg.duracion||135}"></label></div><div class="row" style="margin-top:8px"><button class="btn p" data-act="gev">Guardar</button><span class="est" id="sm"></span></div></section>
+R.evento=()=>`<section class="card"><h2 class="t">Datos del evento</h2><label>Título<input id="ti" data-s="evento" value="${esc(cfg.titulo||idx[cur]?.nombre||'')}"></label><div class="row" style="margin-top:8px"><label>Mesas<input id="me" data-s="evento" type="number" min="1" value="${cfg.mesas||8}"></label><label>Jugadores<input id="ju" data-s="evento" type="number" min="1" value="${cfg.jugadores||''}" placeholder="p. ej. 32"></label><label>Duración (min)<input id="du" data-s="evento" type="number" min="1" value="${cfg.duracion||135}"></label></div><p class="est" style="text-align:left">La vida de los villanos «por jugador» se multiplica por este número. Si lo cambias durante el evento, cambia también la vida que les queda. Jugadores registrados en las mesas: <b>${nHeroes()}</b> <button class="btn" data-act="jh">Usar este número</button></p><div class="row" style="margin-top:8px"><button class="btn p" data-act="gev">Guardar</button><span class="est" id="sm"></span></div></section>
 <section class="card"><h2 class="t">Pantalla del evento</h2><p class="est">Para el proyector o la tele. Cada evento tiene su propia pantalla y sus propios QR.</p><div class="row"><a class="btn" target="_blank" href="index.html?e=${cur}">Abrir pantalla</a><button class="btn" data-act="cpl">Copiar enlace</button></div><p id="m5" class="est"></p></section>`;
 
 const foto=(k,i,img)=>`<div class="row" style="margin-top:6px">${img?`<img class="th" src="${img}">`:''}<label style="flex:1">Foto<input type="file" accept="image/*" data-img="${k}|${i}"></label></div>`;
-const filaV=(v,i)=>`<div class="card"><div class="row"><input data-b="vs|${i}|nombre" value="${esc(v.nombre)}" placeholder="Nombre" style="flex:1"><input data-b="vs|${i}|max" data-n="1" type="number" min="1" value="${v.max}" style="width:90px" title="Vida máxima"><button class="btn" data-act="del" data-k="vs" data-i="${i}">✕</button></div>${foto('vs',i,v.img)}<button class="btn" data-act="tolv" data-i="${i}" style="margin-top:6px">📚 Guardar en la biblioteca</button></div>`;
+const filaV=(v,i)=>`<div class="card"><div class="row"><input data-b="vs|${i}|nombre" value="${esc(v.nombre)}" placeholder="Nombre" style="flex:1"><button class="btn" data-act="del" data-k="vs" data-i="${i}">✕</button></div><div class="row" style="margin-top:6px">${vidaCampo('vs',i,v)}</div>${foto('vs',i,v.img)}<button class="btn" data-act="tolv" data-i="${i}" style="margin-top:6px">📚 Guardar en la biblioteca</button></div>`;
 const filaP=(p,i)=>`<div class="card" style="border-color:#f59e0b"><div class="row"><input data-b="ps|${i}|nombre" value="${esc(p.nombre)}" placeholder="Nombre del plan" style="flex:1"><label style="width:84px">Inicial<input data-b="ps|${i}|ini" data-n="1" type="number" min="0" value="${p.ini??0}"></label><label style="width:84px">Máxima<input data-b="ps|${i}|max" data-n="1" type="number" min="1" value="${p.max}"></label><label style="width:120px">Cuenta atrás (min)<input data-b="ps|${i}|cuenta" data-n="1" type="number" min="0" value="${p.cuenta||0}"></label><button class="btn" data-act="del" data-k="ps" data-i="${i}">✕</button></div>${foto('ps',i,p.img)}
  <label style="margin-top:6px">Mensaje al llegar a 0 (opcional)<input data-b="ps|${i}|msgCero" value="${esc(p.msgCero||'')}"></label><label style="margin-top:6px">Mensaje al llegar al máximo (opcional)<input data-b="ps|${i}|msgMax" value="${esc(p.msgMax||'')}"></label><label style="margin-top:6px">Mensaje al agotarse el tiempo (opcional)<input data-b="ps|${i}|msgTiempo" value="${esc(p.msgTiempo||'')}"></label><button class="btn" data-act="topl" data-i="${i}" style="margin-top:6px">📚 Guardar en la biblioteca</button></div>`;
 const opts=o=>Object.entries(o).sort((a,b)=>String(a[1].nombre).localeCompare(String(b[1].nombre),'es')).map(([i,x])=>`<option value="${i}">${esc(x.nombre)} (${x.max})</option>`).join('');
@@ -106,7 +110,7 @@ function hist(){const l=$('#hs');if(!l)return;const k=Object.keys(his).sort((a,b
  l.innerHTML=k.length?k.map(i=>{const h=his[i],rk=Object.values(h.ranking||{});return`<details class="card"><summary><b>${new Date(h.fecha).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'})}</b> · ${esc(h.titulo)} · ${esc((h.resultado||'').toUpperCase())}${h.usado!=null?' · '+durTxt(h.usado):''}</summary>${rk.map((r,j)=>`<p>${j+1}. Mesa ${pad(r.mesa)} — ${r.danio} daño, ${r.cura} cura, ${r.golpes} golpes${(r.amSube||r.amBaja)?`, amenaza −${r.amBaja||0}/+${r.amSube||0}`:''}${h.ultimoGolpe==r.mesa?' · golpe final':''}<br><small>${Object.values(r.heroes||{}).map(x=>esc(x.nombre)).join(', ')}</small></p>`).join('')||'<p class="est">Sin estadísticas</p>'}<div class="row"><button class="btn p" data-act="hi" data-id="${i}" data-f="img">Imagen</button><button class="btn" data-act="hi" data-id="${i}" data-f="pdf">PDF</button><button class="btn" data-act="hd" data-id="${i}">Borrar</button></div></details>`}).join(''):'<p class="est">El historial está vacío.</p>'}
 /* ---------- biblioteca común ---------- */
 const filaL=(k,id,x)=>{const ok=puede(x)||!x.creador&&rol==='super',pl=k==='lp',d=ok?'':'disabled';
- return`<div class="card" ${pl?'style="border-color:#f59e0b"':''}><div class="row"><input data-b="${k}|${id}|nombre" value="${esc(x.nombre)}" style="flex:1" ${d}>${pl?`<label style="width:84px">Inicial<input data-b="${k}|${id}|ini" data-n="1" type="number" value="${x.ini??0}" ${d}></label><label style="width:110px">Cuenta (min)<input data-b="${k}|${id}|cuenta" data-n="1" type="number" value="${x.cuenta||0}" ${d}></label>`:''}<label style="width:84px">${pl?'Máxima':'Vida'}<input data-b="${k}|${id}|max" data-n="1" type="number" value="${x.max}" ${d}></label></div>${x.img?`<img class="th" src="${x.img}" style="margin-top:6px">`:''}
+ return`<div class="card" ${pl?'style="border-color:#f59e0b"':''}><div class="row"><input data-b="${k}|${id}|nombre" value="${esc(x.nombre)}" style="flex:1" ${d}>${pl?`<label style="width:84px">Inicial<input data-b="${k}|${id}|ini" data-n="1" type="number" value="${x.ini??0}" ${d}></label><label style="width:110px">Cuenta (min)<input data-b="${k}|${id}|cuenta" data-n="1" type="number" value="${x.cuenta||0}" ${d}></label>`:''}${pl?`<label style="width:84px">Máxima<input data-b="${k}|${id}|max" data-n="1" type="number" value="${x.max}" ${d}></label>`:vidaCampo(k,id,x,d)}</div>${x.img?`<img class="th" src="${x.img}" style="margin-top:6px">`:''}
  ${ok?`<label>Foto<input type="file" accept="image/*" data-img="${k}|${id}"></label>`:'<p class="est">Creado por otro organizador (solo lectura)</p>'}${pl?`<label>Mensaje a 0<input data-b="${k}|${id}|msgCero" value="${esc(x.msgCero||'')}" ${d}></label><label>Mensaje al máximo<input data-b="${k}|${id}|msgMax" value="${esc(x.msgMax||'')}" ${d}></label><label>Mensaje al agotarse el tiempo<input data-b="${k}|${id}|msgTiempo" value="${esc(x.msgTiempo||'')}" ${d}></label>`:''}
  ${ok?`<div class="row" style="margin-top:6px"><button class="btn p" data-act="gl" data-k="${k}" data-id="${id}">Guardar</button><button class="btn" data-act="bl" data-k="${k}" data-id="${id}">Borrar</button></div>`:''}</div>`};
 const lista=(k,o)=>Object.keys(o).sort((a,b)=>String(o[a].nombre).localeCompare(String(o[b].nombre),'es')).map(i=>filaL(k,i,o[i])).join('')||'<p class="est">Aún no hay elementos.</p>';
@@ -150,17 +154,39 @@ async function qrs(regen){const n=+cfg.mesas||8,cl=(await get(EV('claves'))).val
  if(Object.keys(up).length)await update(EV('claves'),up);
  const g=$('#qg'),base=new URL('mesa.html',location.href).href;g.innerHTML='';
  for(let i=1;i<=n;i++){const d=document.createElement('div');d.className='card';d.innerHTML=`<b class="t">Mesa ${pad(i)}</b><div class="qr"></div>`;g.appendChild(d);new QRCode(d.querySelector('.qr'),{text:`${base}?e=${cur}&m=${i}&k=${cl[i]}`,width:150,height:150})}}
-async function exportar(id,f){const h=his[id],m=await import('./informe.js?v=2.1.0'),V=o=>Object.values(o||{});
+async function exportar(id,f){const h=his[id],m=await import('./informe.js?v=2.2.0'),V=o=>Object.values(o||{});
  const c=await m.informe({...h,villanos:V(h.villanos),planes:V(h.planes),ranking:V(h.ranking).map(r=>({...r,heroes:V(r.heroes)}))}),n='estadisticas-'+slug(h.titulo||'evento')+'-'+new Date(h.fecha).toISOString().slice(0,10);
  f==='pdf'?await m.pdf(c,n):await m.imagen(c,n)}
-async function nuevoEv(dup){const n=prompt(dup?'Nombre de la copia:':'Nombre del nuevo evento:',dup?(cfg.titulo||'')+' (copia)':'');if(!n||!n.trim())return;const id='e'+rid();
- await set(ref(db,'indice/'+id),{nombre:n.trim(),dueno:me,duenoEmail:myEmail,creado:Date.now()});
- const b=dup?(({endsAt,pausado,restante,cp,...r})=>r)(cfg):{mesas:8,duracion:135};await set(ref(db,'ev/'+id+'/config'),clean({...b,titulo:n.trim()}));
- cur=id;curSub=id;idx={...idx,[id]:{nombre:n.trim(),dueno:me,duenoEmail:myEmail,creado:Date.now()}};subEv(id);barra();mostrar(tab==='biblioteca'||tab==='org'?'directo':tab)}
+async function crearEv(base,n){const id='e'+rid();
+ await set(ref(db,'indice/'+id),{nombre:n,dueno:me,duenoEmail:myEmail,creado:Date.now()});
+ await set(ref(db,'ev/'+id+'/config'),clean({...strip(base),titulo:n}));
+ cur=id;curSub=id;idx={...idx,[id]:{nombre:n,dueno:me,duenoEmail:myEmail,creado:Date.now()}};subEv(id);barra();mostrar(['biblioteca','org','plantillas'].includes(tab)?'directo':tab)}
+async function nuevoEv(dup){const n=prompt(dup?'Nombre de la copia:':'Nombre del nuevo evento:',dup?(cfg.titulo||'')+' (copia)':'');if(!n||!n.trim())return;
+ await crearEv(dup?cfg:{mesas:8,duracion:135,jugadores:32},n.trim())}
+/* ---------- plantillas: eventos guardados que se asignan a los organizadores ---------- */
+const strip=c=>(({endsAt,pausado,restante,cp,...r})=>r)(c||{});
+const resu=c=>`${(c.villanos||[]).length} villanos · ${(c.planes||[]).length} planes · ${c.mesas||8} mesas · ${c.duracion||135} min`;
+async function guardarPl(){const n=$('#pn').value.trim();if(!n||!cur)return;const id='t'+rid(),c=strip(cfg),r=resu(c);
+ await update(ref(db),clean({['plantillas/'+id]:c,['plantillasIdx/'+id]:{nombre:n,resumen:r,creado:Date.now(),todos:false}}))}
+async function asignarPl(id){const q=plIdx[id];if(!q)return;const sel=[...document.querySelectorAll(`[data-pa="${id}"]:checked`)].map(i=>i.value),todos=$('#pt-'+id).checked,u={},dato={nombre:q.nombre,resumen:q.resumen||''};
+ for(const o of Object.keys(q.para||{}))if(!sel.includes(o)){u['plantillasIdx/'+id+'/para/'+o]=null;u['asignadas/'+o+'/'+id]=null}
+ for(const s of sel){u['plantillasIdx/'+id+'/para/'+s]=true;u['asignadas/'+s+'/'+id]=dato}
+ u['plantillasIdx/'+id+'/todos']=todos;u['asignadas/todos/'+id]=todos?dato:null;await update(ref(db),u);pa=''}
+async function borrarPl(id){const q=plIdx[id]||{},u={['plantillas/'+id]:null,['plantillasIdx/'+id]:null,['asignadas/todos/'+id]:null};for(const o of Object.keys(q.para||{}))u['asignadas/'+o+'/'+id]=null;await update(ref(db),u)}
+async function usarPl(id){const q=rol==='super'?plIdx[id]:{...asgT,...asg}[id],n=prompt('Nombre del nuevo evento:',q?.nombre||'');if(!n||!n.trim())return;
+ const c=(await get(ref(db,'plantillas/'+id))).val();if(!c)return alert('No se pudo leer la plantilla.');await crearEv(c,n.trim())}
+R.plantillas=()=>{
+ if(rol==='super'){const ids=Object.keys(plIdx).sort((x,y)=>(plIdx[y].creado||0)-(plIdx[x].creado||0)),O=Object.entries(org);
+  return`<section class="card"><h2 class="t">Guardar el evento actual como plantilla</h2>${cur?`<div class="row"><input id="pn" placeholder="Nombre de la plantilla" style="flex:1" value="${esc(cfg.titulo||'')}"><button class="btn p" data-act="pn">Guardar plantilla</button></div><p class="est">Se guarda la configuración (villanos, planes, mesas, jugadores, duración, alarmas, mensajes, colores y adorno), no la vida ni las estadísticas.</p>`:'<p class="est">Selecciona o crea un evento para guardarlo como plantilla.</p>'}</section>
+<section class="card"><h2 class="t">Plantillas</h2>${ids.map(i=>{const q=plIdx[i],ps=Object.keys(q.para||{});return`<div class="card"><b>${esc(q.nombre)}</b><br><small>${esc(q.resumen||'')}</small><p class="est" style="text-align:left">Asignada a: ${q.todos?'todos los organizadores':ps.length?ps.map(u=>esc(org[u]?.nombre||org[u]?.email||u)).join(', '):'nadie todavía'}</p>
+ <div class="row"><button class="btn" data-act="pas" data-id="${i}">Asignar…</button><button class="btn" data-act="pu" data-id="${i}">Usar</button><button class="btn" data-act="pb" data-id="${i}">Borrar</button></div>
+ ${pa===i?`<div class="card" style="margin-top:8px"><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="pt-${i}" ${q.todos?'checked':''} style="width:auto"> Todos los organizadores</label>${O.map(([u,x])=>`<label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" data-pa="${i}" value="${u}" ${q.para?.[u]?'checked':''} style="width:auto"> ${esc(x.nombre||x.email)}</label>`).join('')||'<p class="est">Aún no hay organizadores aprobados.</p>'}<button class="btn p" data-act="pg" data-id="${i}" style="margin-top:6px">Guardar asignación</button></div>`:''}</div>`}).join('')||'<p class="est">Aún no hay plantillas.</p>'}</section>`}
+ const mis={...asgT,...asg};return`<section class="card"><h2 class="t">Plantillas para ti</h2><p class="est">El administrador te ha asignado estas plantillas. Elige una para crear tu evento con todo ya configurado.</p>${Object.entries(mis).map(([i,x])=>`<div class="card row"><b style="flex:1;min-width:140px">${esc(x.nombre)}<br><small>${esc(x.resumen||'')}</small></b><button class="btn p" data-act="pu" data-id="${i}">Crear evento</button></div>`).join('')||'<p class="est">Todavía no tienes plantillas asignadas.</p>'}</section>`};
+function plV(){if(tab==='plantillas'&&ready)$('#tp').innerHTML=R.plantillas()}
 document.addEventListener('input',e=>{const t=e.target;
- if(t.dataset.b){const[k,i,f]=t.dataset.b.split('|');S[k][i][f]=t.dataset.n?Math.max(0,+t.value||0):t.value;suc(tab)}
+ if(t.dataset.b){const[k,i,f]=t.dataset.b.split('|');S[k][i][f]=t.dataset.n?Math.max(0,+t.value||0):t.value;suc(tab);if(f==='xj'){const sp=document.querySelector(`[data-xt="${k}|${i}"]`);if(sp)sp.textContent=`= ${maxDe(S[k][i],jug())} PV con ${jug()} jugadores`}}
  else if(t.dataset.s)suc(t.dataset.s);else if(t.id==='hb')her();else if(t.dataset.c){S.tema[t.dataset.c]=t.value;pv();gtema()}});
-document.addEventListener('change',e=>{const t=e.target;if(t.id==='ad'){S.adorno=t.value;pv();gtema();return}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.bm){const[k,i]=t.dataset.bm.split('|'),o=S[k][i];o.modo=t.value;if(t.value==='jug'&&!o.xj)o.xj=Math.max(1,Math.round((+o.max||jug())/jug()));suc(tab);mostrar(tab);return}if(t.id==='ad'){S.adorno=t.value;pv();gtema();return}
  if(t.id==='evs'){cur=t.value;curSub=cur;subEv(cur);barra();return}
  if(t.dataset.img&&t.files[0]){const[k,i]=t.dataset.img.split('|');img(t.files[0],300,u=>{S[k][i].img=u;suc(tab);mostrar(tab)})}
  else if(t.dataset.h&&t.files[0])img(t.files[0],200,u=>set(ref(db,'heroesImg/'+t.dataset.h),u))});
@@ -182,16 +208,18 @@ document.addEventListener('click',async e=>{const tb=e.target.closest('[data-tab
  else if(a==='ptr'){await set(EV('config/cp/'+D.id),{base:elapsedNow()})}
  else if(a==='aj'){const i=document.querySelector(`[data-aj="${D.id}"]`);if(i.value==='')return alert('Escribe un valor.');await ajustar(D.id,i.value);i.value=''}
  else if(a==='rev')await ajustar(D.id,items().find(x=>x.id===D.id).max);
- else if(a==='gev'){const t=$('#ti').value.trim();await upd({titulo:t,mesas:+$('#me').value||8,duracion:+$('#du').value||135});if(t)await update(ref(db,'indice/'+cur),{nombre:t})}
- else if(a==='av'){S.vs.push({id:'v'+rid(),nombre:'Nuevo villano',max:100,img:''});suc(tab);mostrar(tab)}
+ else if(a==='gev'){const t=$('#ti').value.trim(),ju=Math.max(1,+$('#ju').value||+cfg.jugadores||1);S.vs.forEach(v=>{if(v.modo==='jug')v.max=maxDe(v,ju)});
+  await upd({titulo:t,mesas:+$('#me').value||8,duracion:+$('#du').value||135,jugadores:ju,villanos:(cfg.villanos||[]).map(v=>v.modo==='jug'?{...v,max:maxDe(v,ju)}:v)});if(t)await update(ref(db,'indice/'+cur),{nombre:t})}
+ else if(a==='jh'){$('#ju').value=Math.max(1,nHeroes());suc('evento')}
+ else if(a==='av'){S.vs.push({id:'v'+rid(),nombre:'Nuevo villano',modo:'jug',xj:10,max:maxDe({xj:10},jug()),img:''});suc(tab);mostrar(tab)}
  else if(a==='ap'){S.ps.push({id:'p'+rid(),nombre:'Nuevo plan',ini:10,max:20,img:'',msgCero:'',msgMax:'',cuenta:0,msgTiempo:''});suc(tab);mostrar(tab)}
- else if(a==='alv'){const x=lv[$('#sv').value];if(!x)return;S.vs.push({id:'v'+rid(),nombre:x.nombre,max:x.max,img:x.img||''});suc(tab);mostrar(tab)}
+ else if(a==='alv'){const x=lv[$('#sv').value];if(!x)return;S.vs.push({id:'v'+rid(),nombre:x.nombre,modo:x.modo||'man',xj:x.xj||0,max:x.modo==='jug'?maxDe(x,jug()):x.max,img:x.img||''});suc(tab);mostrar(tab)}
  else if(a==='alp'){const x=lp[$('#sp').value];if(!x)return;S.ps.push({id:'p'+rid(),nombre:x.nombre,ini:x.ini||0,max:x.max,img:x.img||'',msgCero:x.msgCero||'',msgMax:x.msgMax||'',cuenta:x.cuenta||0,msgTiempo:x.msgTiempo||''});suc(tab);mostrar(tab)}
- else if(a==='tolv'){const v=S.vs[+D.i];await set(ref(db,'biblioteca/villanos/v'+rid()),clean({nombre:v.nombre,max:v.max,img:v.img||'',creador:me,creado:Date.now()}));b.textContent='✔ Guardado en la biblioteca'}
+ else if(a==='tolv'){const v=S.vs[+D.i];await set(ref(db,'biblioteca/villanos/v'+rid()),clean({nombre:v.nombre,modo:v.modo||'man',xj:v.xj||0,max:v.max,img:v.img||'',creador:me,creado:Date.now()}));b.textContent='✔ Guardado en la biblioteca'}
  else if(a==='topl'){const p=S.ps[+D.i];await set(ref(db,'biblioteca/planes/p'+rid()),clean({nombre:p.nombre,ini:p.ini||0,max:p.max,img:p.img||'',msgCero:p.msgCero||'',msgMax:p.msgMax||'',cuenta:p.cuenta||0,msgTiempo:p.msgTiempo||'',creador:me,creado:Date.now()}));b.textContent='✔ Guardado en la biblioteca'}
  else if(a==='aa'){S.als.push({min:60,texto:'¡Daos prisa! Ya queda poco tiempo.'});suc(tab);mostrar(tab)}
  else if(a==='del'){S[D.k].splice(+D.i,1);suc(tab);mostrar(tab)}
- else if(a==='gvil')await upd({villanos:S.vs.filter(v=>v.nombre.trim()),planes:S.ps.filter(p=>p.nombre.trim()).map(p=>({...p,ini:Math.min(+p.ini||0,p.max)}))});
+ else if(a==='gvil')await upd({villanos:S.vs.filter(v=>v.nombre.trim()).map(v=>v.modo==='jug'?{...v,max:maxDe(v,jug())}:v),planes:S.ps.filter(p=>p.nombre.trim()).map(p=>({...p,ini:Math.min(+p.ini||0,p.max)}))});
  else if(a==='gal')await upd({alarmas:S.als.filter(x=>x.texto.trim()),mensajes:{derrotado:$('#md').value.trim()||MSG_DEF.derrotado}});
  else if(a==='gl'){const x=S[D.k][D.id],path='biblioteca/'+(D.k==='lv'?'villanos':'planes')+'/'+D.id;await set(ref(db,path),clean({...x,creador:x.creador||me}));S.sucio.biblioteca=0;marcar();b.textContent='✔ Guardado'}
  else if(a==='bl'){if(confirm('¿Borrar de la biblioteca? Los eventos que ya lo usan no se ven afectados.'))await remove(ref(db,'biblioteca/'+(D.k==='lv'?'villanos':'planes')+'/'+D.id))}
@@ -209,8 +237,13 @@ document.addEventListener('click',async e=>{const tb=e.target.closest('[data-tab
  else if(a==='hd'){if(confirm('¿Borrar este registro?'))remove(EV('historial/'+D.id))}
  else if(a==='apr'){const x=sol[D.id];await set(ref(db,'organizadores/'+D.id),{email:x.email,nombre:x.nombre||'',creado:Date.now()});await remove(ref(db,'solicitudes/'+D.id))}
  else if(a==='rej'){await remove(ref(db,'solicitudes/'+D.id))}
- else if(a==='qac'){if(confirm('¿Quitar el acceso a este organizador? Sus eventos se conservan pero no podrá entrar.'))await remove(ref(db,'organizadores/'+D.id))}
+ else if(a==='qac'){if(confirm('¿Quitar el acceso a este organizador? Sus eventos se conservan pero no podrá entrar.')){const u={['asignadas/'+D.id]:null};for(const[i,q]of Object.entries(plIdx))if(q.para?.[D.id])u['plantillasIdx/'+i+'/para/'+D.id]=null;await update(ref(db),u);await remove(ref(db,'organizadores/'+D.id))}}
  else if(a==='mig')await migrar();
+ else if(a==='pn'){await guardarPl();const m=$('#pn');if(m)m.value=''}
+ else if(a==='pas'){pa=pa===D.id?'':D.id;plV()}
+ else if(a==='pg'){await asignarPl(D.id);plV()}
+ else if(a==='pu')await usarPl(D.id);
+ else if(a==='pb'){if(confirm('¿Borrar la plantilla «'+(plIdx[D.id]?.nombre||'')+'»? Los organizadores dejarán de verla; los eventos ya creados con ella no se ven afectados.'))await borrarPl(D.id)}
  }catch(x){alert('No se pudo completar la acción. Comprueba que has publicado las reglas nuevas.')}});
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script></body></html>
