@@ -1,13 +1,13 @@
-<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2.3.0"><link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=2.3.0"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2.3.0"><meta name="theme-color" content="#ec1d24"><link rel="manifest" href="manifest.webmanifest?v=2.3.0"><title>Marvel Champions · Administración</title>
-<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=2.3.0">
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2.4.0"><link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=2.4.0"><link rel="apple-touch-icon" href="apple-touch-icon.png?v=2.4.0"><meta name="theme-color" content="#ec1d24"><link rel="manifest" href="manifest.webmanifest?v=2.4.0"><title>Marvel Champions · Administración</title>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700&family=Jost:wght@800&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css?v=2.4.0">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script></head>
-<body><main class="panel ad" id="app"><header class="cab np"><div class="ab">Marvel Champions · v<span id="ver"></span></div><h1>Administración</h1></header><div id="c"><div class="splash"><img src="logo.webp?v=2.3.0" alt=""><p class="est">Conectando…</p></div></div></main><footer class="cr" id="cr"></footer>
+<body><main class="panel ad" id="app"><header class="cab np"><div class="ab">Marvel Champions · v<span id="ver"></span></div><h1>Administración</h1></header><div id="c"><div class="splash"><img src="logo.webp?v=2.4.0" alt=""><p class="est">Conectando…</p></div></div></main><footer class="cr" id="cr"></footer>
 <script type="module">
-import {auth,db,ref,onValue,set,get,update,remove,query,orderByChild,equalTo,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,onAuthStateChanged,signOut,PRESETS,DEF_TEMA,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,ahora,HEROES,MSG_DEF,tiempo,durTxt,serverTimestamp,VERSION,FESTIVOS,ADORNOS,planTiempo} from './firebase.js?v=2.3.0';
+import {auth,db,ref,onValue,set,get,update,remove,query,orderByChild,equalTo,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,onAuthStateChanged,signOut,PRESETS,DEF_TEMA,esc,slug,vida,amenaza,estado,reloj,fmt,ranking,chips,onImg,ahora,HEROES,MSG_DEF,tiempo,durTxt,serverTimestamp,VERSION,FESTIVOS,ADORNOS,planTiempo} from './firebase.js?v=2.4.0';
 const $=s=>document.querySelector(s),pad=n=>String(n).padStart(2,'0'),clean=o=>JSON.parse(JSON.stringify(o)),clone=o=>JSON.parse(JSON.stringify(o||{}));
 const S={vs:[],ps:[],als:[],lv:{},lp:{},tema:{},adorno:'',sucio:{}};
-$('#ver').textContent=VERSION;$('#cr').innerHTML='<img src="logo.webp?v=2.3.0" alt="">Creada por Virutas · v'+VERSION;
-let me='',myEmail='',rol='',ready=false,cur=null,curSub='',idx={},own={},sh={},shT={},pa='',org={},sol={},lv={},lp={},tms={},ext={},himg={},legacy=false,cfg={},dn={},st={},ms={},his={},
+$('#ver').textContent=VERSION;$('#cr').innerHTML='<img src="logo.webp?v=2.4.0" alt="">Creada por Virutas · v'+VERSION;
+let me='',myEmail='',rol='',ready=false,cur=null,curSub='',idx={},own={},sh={},shT={},pa='',basePl=null,cfgOk=false,plOk=false,iniB=false,org={},sol={},lv={},lp={},tms={},ext={},himg={},legacy=false,cfg={},dn={},st={},ms={},his={},
  tab=(location.hash||'#directo').slice(1),prevTab='',reinit=false,G=[],UE=[],tmr;
 const EVT=['directo','evento','villanos','avisos','apariencia','mesas'],EV=p=>ref(db,'ev/'+cur+'/'+p),rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,5);
 const pendN=()=>Object.keys(sol).filter(u=>!org[u]).length;
@@ -40,13 +40,13 @@ function arranca(){const O=(p,f)=>G.push(onValue(ref(db,p),s=>f(s.val()),()=>{})
  if(rol==='super'){O('organizadores',v=>{org=v||{};a('org',orgV)();nav()});O('solicitudes',v=>{sol=v||{};a('org',orgV)();nav()});get(ref(db,'config')).then(s=>{legacy=s.exists();a('org',orgV)()}).catch(()=>{})}
  onImg(a('directo',dirVals));shell()}
 function elegir(){const ids=Object.keys(idx),sv=localStorage.getItem('mc-ev');if(!ids.includes(cur))cur=ids.includes(sv)?sv:(ids[0]||null);if(cur!==curSub){curSub=cur;subEv(cur)}}
-function subEv(id){UE.forEach(f=>f());UE=[];cfg={};dn={};st={};ms={};his={};reinit=true;S.sucio={};if(id)localStorage.setItem('mc-ev',id);
- if(!id){reinit=false;init();if(ready)mostrar(tab);return}
+function subEv(id){UE.forEach(f=>f());UE=[];cfg={};dn={};st={};ms={};his={};reinit=true;S.sucio={};basePl=null;cfgOk=false;plOk=false;if(id)localStorage.setItem('mc-ev',id);
+ if(!id){reinit=false;init();if(ready)mostrar(tab);bannerP();return}
  const O=(p,f)=>UE.push(onValue(ref(db,'ev/'+id+'/'+p),s=>f(s.val()),()=>{})),a=(t,f)=>()=>{if(ready&&tab===t)f()};
- O('config',v=>{cfg=v||{};if(reinit){reinit=false;init();if(ready)mostrar(tab)}else a('directo',dirVals)()});
- O('danio',v=>{dn=v||{};a('directo',dirVals)()});O('stats',v=>{st=v||{};a('directo',dirVals)()});O('mesas',v=>{ms=v||{};a('directo',dirVals)()});O('historial',v=>{his=v||{};a('mesas',hist)()})}
+ O('config',v=>{cfg=v||{};cfgOk=true;iniBase();bannerP();if(reinit){reinit=false;init();if(ready)mostrar(tab)}else a('directo',dirVals)()});
+ O('danio',v=>{dn=v||{};a('directo',dirVals)()});O('stats',v=>{st=v||{};a('directo',dirVals)()});O('mesas',v=>{ms=v||{};a('directo',dirVals)()});O('historial',v=>{his=v||{};a('mesas',hist)()});O('plantilla',v=>{basePl=v;plOk=true;iniBase();bannerP()})}
 function init(){S.vs=(cfg.villanos||[]).map(x=>({...x}));S.ps=(cfg.planes||[]).map(x=>({...x}));S.als=(cfg.alarmas||[]).map(x=>({...x}));S.tema={...DEF_TEMA,...cfg.tema};S.adorno=cfg.adorno||'';S.sucio={}}
-function shell(){ready=true;$('#c').innerHTML=`<div class="card np" id="top"></div><nav class="tabs np" id="nv"></nav><div id="tp" style="margin-top:12px"></div><button class="btn np" data-act="so" style="margin-top:12px">Cerrar sesión</button>`;barra();mostrar(tab)}
+function shell(){ready=true;$('#c').innerHTML=`<div class="card np" id="top"></div><div class="card np" id="bn" style="display:none;border-color:#f59e0b"></div><nav class="tabs np" id="nv"></nav><div id="tp" style="margin-top:12px"></div><button class="btn np" data-act="so" style="margin-top:12px">Cerrar sesión</button>`;barra();bannerP();mostrar(tab)}
 function barra(){const t=$('#top');if(!t)return;const ids=Object.keys(idx).sort((a,b)=>(idx[b].creado||0)-(idx[a].creado||0));
  t.innerHTML=`<div class="est" style="text-align:left;margin-bottom:6px">${rol==='super'?'Administrador general':'Organizador'} · ${esc(myEmail)}</div><div class="row"><select id="evs" style="flex:1;min-width:150px">${ids.map(i=>`<option value="${i}" ${i===cur?'selected':''}>${esc(idx[i].nombre)}${idx[i].compartido?' · compartido':''}${rol==='super'&&idx[i].dueno!==me?' · '+esc(idx[i].duenoEmail||'otro organizador'):''}</option>`).join('')||'<option>(sin eventos)</option>'}</select><button class="btn p" data-act="evn">＋ Nuevo</button>${cur?'<button class="btn" data-act="evd">Duplicar</button>'+(pb()?'<button class="btn" data-act="evx">Eliminar</button>':''):''}</div>`}
 function nav(){const n=$('#nv');if(!n)return;n.innerHTML=TABS().map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''} ${S.sucio[k]?'sc':''}">${l}<i class="dot"></i></button>`).join('')}
@@ -158,15 +158,35 @@ async function qrs(regen){const n=+cfg.mesas||8,cl=(await get(EV('claves'))).val
  if(Object.keys(up).length)await update(EV('claves'),up);
  const g=$('#qg'),base=new URL('mesa.html',location.href).href;g.innerHTML='';
  for(let i=1;i<=n;i++){const d=document.createElement('div');d.className='card';d.innerHTML=`<b class="t">Mesa ${pad(i)}</b><div class="qr"></div>`;g.appendChild(d);new QRCode(d.querySelector('.qr'),{text:`${base}?e=${cur}&m=${i}&k=${cl[i]}`,width:150,height:150})}}
-async function exportar(id,f){const h=his[id],m=await import('./informe.js?v=2.3.0'),V=o=>Object.values(o||{});
+async function exportar(id,f){const h=his[id],m=await import('./informe.js?v=2.4.0'),V=o=>Object.values(o||{});
  const c=await m.informe({...h,villanos:V(h.villanos),planes:V(h.planes),ranking:V(h.ranking).map(r=>({...r,heroes:V(r.heroes)}))}),n='estadisticas-'+slug(h.titulo||'evento')+'-'+new Date(h.fecha).toISOString().slice(0,10);
  f==='pdf'?await m.pdf(c,n):await m.imagen(c,n)}
+
+/* ---------- plantilla (versión guardada) y partida (ajustes para jugar una vez) ---------- */
+const estable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:a>b?1:0)):v);
+const runtime=c=>clean({endsAt:c.endsAt,pausado:c.pausado,restante:c.restante,cp:c.cp});
+const sucia=()=>!!basePl&&!!cur&&Object.keys(cfg).length>0&&estable(strip(clean(cfg)))!==estable(strip(clean(basePl)));
+function iniBase(){if(!cur||!cfgOk||!plOk||basePl!=null||iniB||!Object.keys(cfg).length)return;if(!(rol==='super'||idx[cur]?.dueno===me))return;iniB=true;set(EV('plantilla'),clean(strip(cfg))).catch(()=>{}).finally(()=>{iniB=false})}
+function bannerP(){const b=$('#bn');if(!b)return;if(!sucia()){b.style.display='none';b.innerHTML='';return}
+ b.style.display='';b.innerHTML=`<b>✏️ Ajustes de esta partida sin guardar en la plantilla</b><p class="est" style="text-align:left">Lo que has cambiado vale solo para jugar ahora y no modifica la plantilla. Si cambias de plantilla, se pierde.</p><div class="row"><button class="btn p" data-act="pnv">Guardar como plantilla nueva</button>${pb()?'<button class="btn" data-act="psb">Sobrescribir la plantilla</button>':''}<button class="btn" data-act="pvl">Volver a la plantilla</button></div>`}
+function dlg(msg,bt){return new Promise(res=>{const d=document.createElement('div');d.className='ov';d.style.cssText='background:#000d;color:#fff';
+ d.innerHTML=`<div class="ctl" style="max-width:520px;color:var(--texto)"><p style="font-size:1.05em">${esc(msg)}</p><div class="row" style="flex-direction:column;align-items:stretch;margin-top:8px">${bt.map(([k,l],i)=>`<button class="btn ${i===0?'p':''}" data-k="${k}">${esc(l)}</button>`).join('')}</div></div>`;
+ d.onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k){d.remove();res(k)}};document.body.appendChild(d)})}
+async function revertir(){if(!basePl)return;reinit=true;await set(EV('config'),clean({...basePl,...runtime(cfg)}))}
+async function comoNueva(){const n=prompt('Nombre de la nueva plantilla:',(cfg.titulo||'')+' (ajustada)');if(!n||!n.trim())return false;
+ const old=cur,ob=basePl,rt=runtime(cfg),base=strip(clean(cfg));await crearEv(base,n.trim());
+ if(ob)await set(ref(db,'ev/'+old+'/config'),clean({...ob,...rt}));return 'ya'}
+async function salir(){if(!sucia())return true;
+ const r=await dlg('Hay ajustes de esta partida sin guardar en la plantilla. Si cambias de plantilla se perderán (afecta a todos los que usan este evento).',[['q','Quedarme'],['n','Guardar como plantilla nueva y cambiar'],['d','Descartar los ajustes y cambiar']]);
+ if(r==='d'){await revertir();return true}if(r==='n')return await comoNueva();return false}
 async function crearEv(base,n){const id='e'+rid();
  await set(ref(db,'indice/'+id),{nombre:n,dueno:me,duenoEmail:myEmail,creado:Date.now()});
  await set(ref(db,'ev/'+id+'/config'),clean({...strip(base),titulo:n}));
+ await set(ref(db,'ev/'+id+'/plantilla'),clean({...strip(base),titulo:n}));
  cur=id;curSub=id;idx={...idx,[id]:{nombre:n,dueno:me,duenoEmail:myEmail,creado:Date.now()}};subEv(id);barra();mostrar(['biblioteca','org','compartir'].includes(tab)?'directo':tab)}
 async function nuevoEv(dup){const n=prompt(dup?'Nombre de la copia:':'Nombre del nuevo evento:',dup?(cfg.titulo||'')+' (copia)':'');if(!n||!n.trim())return;
- await crearEv(dup?cfg:{mesas:8,duracion:135,jugadores:32},n.trim())}
+ const old=cur,ob=basePl,rt=runtime(cfg),ds=!!dup&&sucia();await crearEv(dup?cfg:{mesas:8,duracion:135,jugadores:32},n.trim());
+ if(ds&&ob)await set(ref(db,'ev/'+old+'/config'),clean({...ob,...rt}))}
 /* ---------- compartir eventos con organizadores (el mismo evento, sin copias) ---------- */
 const strip=c=>(({endsAt,pausado,restante,cp,...r})=>r)(c||{});
 const nomOrg=u=>esc(org[u]?.nombre||org[u]?.email||u);
@@ -183,9 +203,9 @@ function plV(){if(tab==='compartir'&&ready)$('#tp').innerHTML=R.compartir()}
 document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.b){const[k,i,f]=t.dataset.b.split('|');S[k][i][f]=t.dataset.n?Math.max(0,+t.value||0):t.value;suc(tab);if(['xj','inj','mxj'].includes(f)){const o=S[k][i],sp=document.querySelector(`[data-xt="${k}|${i}"]`);if(sp){if(f==='xj')sp.textContent=`= ${maxDe(o,jug())} PV con ${jug()} jugadores`;else{const e=planEf(o,jug());sp.textContent=`= ${e.ini} / ${e.max} con ${jug()} jugadores`}}}}
  else if(t.dataset.s)suc(t.dataset.s);else if(t.id==='hb')her();else if(t.dataset.c){S.tema[t.dataset.c]=t.value;pv();gtema()}});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.bm){const[k,i]=t.dataset.bm.split('|'),o=S[k][i],pl=k==='ps'||k==='lp';o.modo=t.value;
+document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.bm){const[k,i]=t.dataset.bm.split('|'),o=S[k][i],pl=k==='ps'||k==='lp';o.modo=t.value;
   if(t.value==='jug'){if(pl){if(o.mxj==null)o.mxj=Math.max(1,Math.round((+o.max||jug()*5)/jug()));if(o.inj==null)o.inj=Math.max(0,Math.round((+o.ini||0)/jug()))}else if(!o.xj)o.xj=Math.max(1,Math.round((+o.max||jug())/jug()))}suc(tab);mostrar(tab);return}if(t.id==='ad'){S.adorno=t.value;pv();gtema();return}
- if(t.id==='evs'){cur=t.value;curSub=cur;subEv(cur);barra();return}
+ if(t.id==='evs'){const dest=t.value,r=await salir();if(r==='ya')return;if(r!==true){t.value=cur;return}cur=dest;curSub=dest;subEv(dest);barra();return}
  if(t.dataset.img&&t.files[0]){const[k,i]=t.dataset.img.split('|');img(t.files[0],300,u=>{S[k][i].img=u;suc(tab);mostrar(tab)})}
  else if(t.dataset.h&&t.files[0])img(t.files[0],200,u=>set(ref(db,'heroesImg/'+t.dataset.h),u))});
 document.addEventListener('click',async e=>{const tb=e.target.closest('[data-tab]');if(tb){mostrar(tb.dataset.tab);return}
@@ -193,7 +213,7 @@ document.addEventListener('click',async e=>{const tb=e.target.closest('[data-tab
  try{
  if(a==='so'){await signOut(auth)}
  else if(a==='rcp'){const u=auth.currentUser;if(u){limpiar();rol=await calcRol(u);me=u.uid;if(rol)arranca();else pend(u)}}
- else if(a==='evn')await nuevoEv(false);
+ else if(a==='evn'){if(await salir()===true)await nuevoEv(false)}
  else if(a==='evd'){if(cur)await nuevoEv(true)}
  else if(a==='evx'){if(!pb())return;const q=idx[cur];if(rol!=='super'&&(q.todos||Object.keys(q.acceso||{}).length))return alert('Este evento está compartido con otros organizadores. Pide al administrador que lo elimine.');
   if(confirm('¿Eliminar el evento «'+(q.nombre||'')+'» con todos sus datos y estadísticas? No se puede deshacer.')){const id=cur;
@@ -210,7 +230,7 @@ document.addEventListener('click',async e=>{const tb=e.target.closest('[data-tab
  else if(a==='aj'){const i=document.querySelector(`[data-aj="${D.id}"]`);if(i.value==='')return alert('Escribe un valor.');await ajustar(D.id,i.value);i.value=''}
  else if(a==='rev')await ajustar(D.id,items().find(x=>x.id===D.id).max);
  else if(a==='gev'){const t=$('#ti').value.trim(),ju=Math.max(1,+$('#ju').value||+cfg.jugadores||1);S.vs.forEach(v=>{if(v.modo==='jug')v.max=maxDe(v,ju)});S.ps.forEach(p=>{if(p.modo==='jug'){const e=planEf(p,ju);p.max=e.max;p.ini=e.ini}});
-  await upd({titulo:t,mesas:+$('#me').value||8,duracion:+$('#du').value||135,jugadores:ju,villanos:(cfg.villanos||[]).map(v=>v.modo==='jug'?{...v,max:maxDe(v,ju)}:v),planes:(cfg.planes||[]).map(p=>planEf(p,ju))});if(t&&pb()){const u={['indice/'+cur+'/nombre']:t};if(rol==='super'){for(const o of Object.keys(idx[cur]?.acceso||{}))u['mis/'+o+'/'+cur+'/nombre']=t;if(idx[cur]?.todos)u['mis/todos/'+cur+'/nombre']=t}await update(ref(db),u)}}
+  await upd({titulo:t,mesas:+$('#me').value||8,duracion:+$('#du').value||135,jugadores:ju,villanos:(cfg.villanos||[]).map(v=>v.modo==='jug'?{...v,max:maxDe(v,ju)}:v),planes:(cfg.planes||[]).map(p=>planEf(p,ju))});}
  else if(a==='jh'){$('#ju').value=Math.max(1,nHeroes());suc('evento')}
  else if(a==='av'){S.vs.push({id:'v'+rid(),nombre:'Nuevo villano',modo:'jug',xj:10,max:maxDe({xj:10},jug()),img:''});suc(tab);mostrar(tab)}
  else if(a==='ap'){S.ps.push(planEf({id:'p'+rid(),nombre:'Nuevo plan',modo:'jug',inj:2,mxj:5,img:'',msgCero:'',msgMax:'',cuenta:0,msgTiempo:''},jug()));suc(tab);mostrar(tab)}
@@ -240,6 +260,10 @@ document.addEventListener('click',async e=>{const tb=e.target.closest('[data-tab
  else if(a==='rej'){await remove(ref(db,'solicitudes/'+D.id))}
  else if(a==='qac'){if(confirm('¿Quitar el acceso a este organizador? Sus eventos se conservan pero no podrá entrar.')){const u={['mis/'+D.id]:null};for(const[i,q]of Object.entries(idx))if(q.acceso?.[D.id])u['indice/'+i+'/acceso/'+D.id]=null;await update(ref(db),u);await remove(ref(db,'organizadores/'+D.id))}}
  else if(a==='mig')await migrar();
+ else if(a==='pnv')await comoNueva();
+ else if(a==='pvl'){if(confirm('¿Descartar los ajustes de esta partida y volver a la plantilla?'))await revertir()}
+ else if(a==='psb'){if(!pb()||!confirm('¿Sobrescribir la plantilla con los ajustes actuales? Los próximos usos partirán de ellos.'))return;await set(EV('plantilla'),clean(strip(cfg)));
+  const t=(cfg.titulo||'').trim();if(t){const u={['indice/'+cur+'/nombre']:t};if(rol==='super'){for(const o of Object.keys(idx[cur]?.acceso||{}))u['mis/'+o+'/'+cur+'/nombre']=t;if(idx[cur]?.todos)u['mis/todos/'+cur+'/nombre']=t}await update(ref(db),u)}}
  else if(a==='cps'){pa=pa===D.id?'':D.id;plV()}
  else if(a==='csg'){await compartir(D.id);plV()}
  }catch(x){alert('No se pudo completar la acción. Comprueba que has publicado las reglas nuevas.')}});
